@@ -22,6 +22,13 @@
       "when": 1795951007605,
       "tag": "0002_add_task_soft_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795957691906,
+      "tag": "0003_add_task_user_status_index",
+      "breakpoints": true
     }
   ]
 }

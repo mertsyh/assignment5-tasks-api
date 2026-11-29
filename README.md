@@ -1,74 +1,228 @@
 # Tasks API
 
-Name: Mehmet Mert Seyhan\
-Student number: 2300007247
+- Name: Mehmet Mert Seyhan
+- Student number: 2300007247
 
-This Deno project extends the course starter with authentication and private task
-management. Implementation, explanations and debugging were developed with AI assistance.
-The commands and verification results recorded below come from actual runs.
+A study-task API built from the course starter with Deno, Hono, Drizzle and SQLite.
 
 ## Run it
 
-    cp .env.example .env
-    deno task dev        # API on http://localhost:8000
-    deno task test       # all tests
-    deno task check      # type-check
+Requires Deno 2. Run from the project folder:
 
-## Try it in a browser (given, not graded)
+```powershell
+deno task dev
+deno task check
+deno lint
+deno fmt --check
+deno task test
+```
 
-`ui/` is a small React page that calls your API (log in, add, advance and delete tasks).
-Start the API first, then in a second terminal:
+Defaults: `http://localhost:8000` and `file:./tasks.db`. Configuration comes from process
+environment variables; `.env` is not loaded automatically. Pending migrations run at
+startup.
 
-    deno task ui:install   # once
-    deno task ui:dev       # UI on http://localhost:5173
+Optional UI, in a second terminal:
 
-The UI uses your routes exactly as described in the handout, so it starts to work as soon
-as register, login and the task routes do.
+```powershell
+deno task ui:install
+deno task ui:dev
+```
+
+The UI runs at `http://localhost:5173` and forwards API requests to port 8000.
 
 ## Design decisions (R8)
 
-`users` stores an email and bcrypt password hash. `sessions` maps a random token to a user
-and its expiry time. `tasks` references its owner and stores its title, status, priority
-and creation time. Optional `courseCode` associates a task with a course; optional
-`dueDate` stores a calendar date as `YYYY-MM-DD`. Omitted optional fields are `null`.
-Creation timestamps come from SQLite defaults. Nullable `deletedAt` marks a soft-deleted
-task using Unix seconds.
+| Table      | Purpose                                                        |
+| ---------- | -------------------------------------------------------------- |
+| `users`    | Email and bcrypt password hash                                 |
+| `sessions` | Login token, owner and expiry                                  |
+| `tasks`    | Owner, title, status, priority, dates and optional course code |
 
-Protected routes obtain the owner from the authenticated session. Reading, updating and
-deleting one task constrain the query by both task id and user id. Another user's task
-therefore produces the same 404 as a missing task. Lists apply the same owner condition,
-sort by id and return pagination metadata with a filtered total.
+SQLite stores data in one file. Drizzle builds parameterized queries. `courseCode` groups
+study tasks by course; `dueDate` stores a deadline as `YYYY-MM-DD`. Optional fields
+default to `null`. SQLite sets creation times. Timestamps use Unix seconds.
 
-DELETE marks an active task as deleted. Normal lists, counts, reads and updates exclude
-deleted rows. POST `/api/tasks/:id/restore` clears the marker only for the owner of a
-deleted task; missing, active and other users' tasks return 404. Registration creates the
-user and one welcome task in a single transaction.
+The token determines the task owner. Queries check ownership, and another user's task
+returns 404. Lists use a stable id order and return `{ items, page, limit, total }`.
+Soft-deleted tasks are excluded from normal reads and counts.
 
-POST and PUT share a Zod body schema. PUT requires a title; omitted status and priority
-use their defaults, and omitted course code and due date become `null`. Errors share the
-`{ error, issues }` shape.
+Zod validates bodies, pagination and task ids. POST and PUT share a schema: title is
+required, status defaults to `todo`, and priority defaults to `medium`. PUT resets omitted
+course code and due date to `null`. Errors use `{ error, issues }`.
 
 ## API with curl (R8)
 
-One working `curl` command with its real output for every route.
+These are actual curl responses from a temporary database. The recording leaves `tasks.db`
+unchanged and closes its temporary server afterward.
+
+```powershell
+deno task demo:api
+$BASE = "http://localhost:8000"
+```
+
+JSON request files and the full recording are in [evidence/api/](evidence/api/). Use the
+token returned by login for authenticated requests. Recorded ids and dates can differ from
+a normal local run.
+
+### Health
+
+```powershell
+curl.exe -sS -X GET "$BASE/health"
+```
+
+```text
+HTTP 200
+{"ok":true}
+```
+
+### Register
+
+```powershell
+curl.exe -sS -X POST "$BASE/auth/register" -H "content-type: application/json" --data-binary "@evidence/api/credentials.json"
+```
+
+```text
+HTTP 201
+{"id":1,"email":"curl-demo@example.com"}
+```
+
+### Login
+
+```powershell
+curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --data-binary "@evidence/api/credentials.json"
+```
+
+```text
+HTTP 200
+{"token":"3a7b3dde-0121-4e98-af32-7559ff83bdcd"}
+```
+
+Use the returned token as `$TOKEN` in the following requests.
+
+### Create a task
+
+```powershell
+curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" --data-binary "@evidence/api/create-task.json"
+```
+
+```text
+HTTP 201
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}
+```
+
+### List tasks with pagination and a filter
+
+```powershell
+curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 200
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}],"page":1,"limit":2,"total":1}
+```
+
+### Read one task
+
+```powershell
+curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 200
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}
+```
+
+### Update a task
+
+```powershell
+curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" --data-binary "@evidence/api/update-task.json"
+```
+
+```text
+HTTP 200
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795952247}
+```
+
+### Task summary
+
+```powershell
+curl.exe -sS -X GET "$BASE/api/me/summary" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 200
+{"todo":1,"in-progress":0,"done":1}
+```
+
+### Soft delete a task
+
+```powershell
+curl.exe -sS -X DELETE "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 200
+{"ok":true}
+```
+
+### Read after deleting
+
+```powershell
+curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 404
+{"error":"task not found","issues":[]}
+```
+
+### Restore a task
+
+```powershell
+curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKEN"
+```
+
+```text
+HTTP 200
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795952247}
+```
 
 ## My own log (R8)
 
-At least five real things that went wrong or surprised you, with the exact error message.
+1. Temporary database cleanup failed with
+   `Dosya başka bir işlem tarafından kullanıldığından bu işlem dosyaya erişemiyor. (os error 32)`.
+   The client is still closed, but immediate `Deno.remove(...)` was removed from the test.
+2. VS Code showed `Import "drizzle-orm/libsql" not a dependency`. Explicit `deno.config`,
+   scoped Deno support and installed UI dependencies fixed the editor errors.
+3. The supplied UI failed lint:
+
+   ```text
+   error[jsx-button-has-type]: `button` elements must have a `type` attribute
+   ```
+
+   Add now uses `type="submit"`; the other buttons use `type="button"`.
+4. Three list tests failed with `AssertionError: Values are not equal.`: actual status
+   404, expected 200. GET `/api/tasks` was missing from the saved file. Adding the route
+   and pagination query fixed the tests.
+5. PowerShell showed `Security Warning: Script Execution Risk` for `Invoke-WebRequest`.
+   Adding `-UseBasicParsing` allowed reading the JSON response. The curl examples use JSON
+   files to avoid quoting problems.
+6. Repeated registration returned `{"error":"email already registered","issues":[]}`. This
+   was the expected 409 response. A different email returned 201.
 
 ## Bonus 1: Migrations with Drizzle Kit
 
-Drizzle Kit reads `src/schema.ts` through `drizzle.config.ts`. The first generated file,
-`drizzle/0000_initial_schema.sql`, describes the users, sessions and tasks tables,
-including the optional course code. A real second change added nullable
-`dueDate: text("due_date")` to the task schema. Running the generator again produced
-`drizzle/0001_add_task_due_date.sql`:
+`drizzle.config.ts` reads the table definitions from `src/schema.ts`. The generated files
+include:
+
+- `0000_initial_schema.sql`: initial tables.
+- `0001_add_task_due_date.sql`: nullable task deadline.
 
 ```sql
 ALTER TABLE `tasks` ADD `due_date` text;
 ```
 
-The generation commands used were:
+Generation commands used:
 
 ```powershell
 deno task db:generate --name=initial_schema
@@ -76,75 +230,159 @@ deno task db:generate --name=add_task_due_date
 deno fmt drizzle/meta
 ```
 
-`src/db.ts` now delegates to the libSQL Drizzle migrator instead of executing hand-written
-table SQL. `src/main.ts` already calls this function before starting the API, so startup
-applies pending files automatically. The migration directory is resolved relative to the
-module, rather than the terminal's working directory. The Node-compatible URL helper used
-for this path runs inside Deno; Node.js is not required.
-
-Migrations can also be applied explicitly:
+`src/db.ts` uses Drizzle's migrator. Applied files are tracked in `__drizzle_migrations`,
+so startup does not repeat them. Migration paths are relative to the module. The
+`node:url` helper runs inside Deno.
 
 ```powershell
 deno task db:migrate
 ```
 
-Actual output:
+Recorded output:
 
 ```text
 Task db:migrate deno run -A scripts/migrate.ts
 Database migrations applied.
 ```
 
-For the transition from the starter database, the existing `course_code` update was
-applied first. Before the initial generated migration was applied, its `CREATE
-TABLE` and
-`CREATE UNIQUE INDEX` statements were adjusted with `IF NOT EXISTS` so existing tables and
-records were retained. The second migration remains the generated `ALTER TABLE`. Drizzle
-records applied files in `__drizzle_migrations`. The local database retained its 2 users,
-1 session and 1 task, and now records 2 completed migrations.
-
-Tests cover a fresh database, preserving records from the previous schema, running
-migrations twice without repeating them, and due-date persistence and validation. After
-this change, all 38 tests passed.
+Before switching, the old local database was updated with `course_code`. The initial
+migration's CREATE statements use `IF NOT EXISTS` to keep existing tables. Tests cover
+fresh databases, repeated migration and preservation of records.
 
 ## Bonus 2: Soft delete, restore and a transaction
 
-`drizzle/0002_add_task_soft_delete.sql` was generated after adding nullable
-`deletedAt: integer("deleted_at")` to the Drizzle schema:
+`0002_add_task_soft_delete.sql` adds the deletion marker:
 
 ```sql
 ALTER TABLE `tasks` ADD `deleted_at` integer;
 ```
 
-DELETE updates `deletedAt` instead of removing the row. The active-task ownership
-condition combines the task id, authenticated owner and `isNull(tasks.deletedAt)`. The
-list and its total use the same active-row filter. Repeating DELETE or updating a deleted
-task returns 404 without changing its stored metadata or deletion time.
+DELETE sets `deletedAt`. Lists, counts, reads and updates exclude marked rows. POST
+`/api/tasks/:id/restore` clears the marker only for the owner of a deleted task. An
+active, missing or other user's task returns 404. Restoring keeps the task's metadata.
 
-POST `/api/tasks/:id/restore` requires a valid token and positive integer task id. It
-selects only the caller's deleted task, sets `deletedAt` to `null` and returns the
-restored task. Restoring retains its original id, title, status, priority, course code,
-due date and creation timestamp.
+Registration creates the user and one welcome task in the same transaction. Both inserts
+use `tx`. Duplicate emails return 409 without adding a task.
 
-Registration uses `database.db.transaction(async (tx) => ...)`. Both the user INSERT and
-the welcome-task INSERT use `tx`. A duplicate email returns 409 and creates no additional
-task. A successful new registration creates one task titled
-`Welcome! Add your first study task`.
+The rollback test uses a SQLite trigger to fail the second insert with
+`SQLITE_CONSTRAINT_TRIGGER: forced welcome-task failure`. The response is 500, with no
+user or task left behind. Removing the trigger allows registration to succeed. This test's
+error log is intentional.
 
-The rollback test creates a SQLite trigger in an isolated temporary database. The trigger
-deliberately makes the second INSERT fail with
-`SQLITE_CONSTRAINT_TRIGGER: forced welcome-task failure`. The API returns the common 500
-error shape, and queries confirm that neither the user nor a task remains. After the
-trigger is dropped, registering the same email succeeds. This verifies rollback and
-recovery using a real database failure. The error log printed by this test is intentional;
-the test itself passes.
+Tests also cover retained rows, restore, ownership, pagination and invalid tokens. CRUD
+fixtures archive their welcome task first and use task ids returned by the API.
 
-Other tests verify the retained database row, hidden list and filtered totals, restore
-with metadata intact, ownership, invalid ids and missing/invalid tokens. CRUD fixtures
-archive their own registration welcome task before creating test data; task ids come from
-API responses. Welcome-task creation is tested separately. The optional UI also preserves
-course code, due date and priority when advancing a task's status.
+## Bonus 3: Joins and the N+1 problem
 
-The migration was applied to the local database without removing existing records. After
-this bonus, all 47 tests passed, along with backend and UI type checking, lint and
-formatting checks.
+GET `/api/me/summary` counts the caller's active tasks by status. Missing statuses return
+zero. The API uses one GROUP BY query.
+
+Three approaches are compared in a temporary database:
+
+```powershell
+deno task demo:summary --save
+```
+
+| Active own tasks | Per-status queries | N+1 queries | GROUP BY queries |
+| ---------------- | ------------------ | ----------- | ---------------- |
+| 3                | 4                  | 4           | 1                |
+| 12               | 4                  | 13          | 1                |
+
+All three returned this result for 12 active tasks:
+
+```json
+{ "todo": 4, "in-progress": 4, "done": 4 }
+```
+
+Per-status counting stays at four queries because there are three statuses. The N+1
+version loads ids, then queries each task separately, so it grows as `1 + N`. GROUP BY
+counts in SQLite and returns at most three rows in one summary query. Setup and
+session-authentication queries are excluded from the comparison.
+
+Recorded SQL for the per-status approach:
+
+```text
+select "status" from "tasks" where ("tasks"."user_id" = ? and "tasks"."deleted_at" is null)
+params: [1]
+select count(*) from "tasks" where (("tasks"."user_id" = ? and "tasks"."deleted_at" is null) and "tasks"."status" = ?)
+params: [1,"todo"]
+```
+
+The N+1 approach repeats the second query for each id:
+
+```text
+select "id" from "tasks" where ("tasks"."user_id" = ? and "tasks"."deleted_at" is null)
+params: [1]
+select "status" from "tasks" where (("tasks"."user_id" = ? and "tasks"."deleted_at" is null) and "tasks"."id" = ?)
+params: [1,1]
+```
+
+The grouped query:
+
+```text
+select "status", count(*) from "tasks" where ("tasks"."user_id" = ? and "tasks"."deleted_at" is null) group by "tasks"."status"
+params: [1]
+```
+
+Full SQL and parameters: [evidence/bonus3-summary.txt](evidence/bonus3-summary.txt). Tests
+cover counts, empty results, the welcome task, ownership, delete/restore changes and query
+counts at different data sizes.
+
+## Bonus 4: Indexes and EXPLAIN
+
+`src/schema.ts` defines `idx_tasks_user_status` on `(user_id, status)`. Drizzle Kit
+generated `0003_add_task_user_status_index.sql`:
+
+```sql
+CREATE INDEX `idx_tasks_user_status` ON `tasks` (`user_id`,`status`);
+```
+
+```powershell
+deno task db:generate --name=add_task_user_status_index
+deno fmt drizzle/meta
+deno task db:migrate
+deno task demo:indexes --save
+```
+
+The benchmark creates a temporary database with 20 users and 20,000 tasks in batches of
+100. Ids, timestamps and status distribution are fixed. Only this temporary database has
+its index dropped for the comparison. Local migration preserved all records in `tasks.db`
+(2 users, 1 session, 1 task); applying it again made no changes.
+
+The handout query uses parameters `[2, "done"]`:
+
+```sql
+EXPLAIN QUERY PLAN SELECT * FROM tasks WHERE user_id = ? AND status = ?;
+```
+
+Actual plans, also observed for the API list query:
+
+```text
+before: SCAN tasks
+after: SEARCH tasks USING INDEX idx_tasks_user_status (user_id=? AND status=?)
+```
+
+Recorded on Deno 2.9.7, Windows x86_64. Each query has 20 warmups followed by 100
+executions per phase, timed with `performance.now()`:
+
+| Query                                       | Rows | Before median | After median |
+| ------------------------------------------- | ---- | ------------- | ------------ |
+| Handout: user 2, status done                | 333  | 2.9960 ms     | 2.3302 ms    |
+| API: active tasks, same filter, page 2 / 20 | 20   | 0.2775 ms     | 0.1797 ms    |
+
+The API query also checks `deleted_at IS NULL`, orders by id, and uses LIMIT/OFFSET. Both
+comparisons verify identical full rows before and after. Timings include the database
+client and returned rows; setup and authentication are excluded. The no-index phase runs
+first, so cache and runtime effects can influence timings.
+
+The index lets SQLite find matching owner/status entries without scanning the whole table.
+It costs extra storage and maintenance on inserts, deletes and changes to indexed columns.
+Tests check index column order, plan changes, ownership, soft-delete filtering and
+pagination without requiring a particular speedup.
+
+Full SQL, parameters, timings, raw samples and result hashes:
+[evidence/bonus4-indexes.txt](evidence/bonus4-indexes.txt).
+
+## Verification
+
+54 tests passed. Type checking, lint and formatting checks also passed.

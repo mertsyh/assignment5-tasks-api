@@ -6,6 +6,7 @@ import { checkPassword, createSession, hashPassword, requireAuth } from "./auth.
 import type { Env } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { tasks, users } from "./schema.ts";
+import { getTaskSummary } from "./summary.ts";
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 const Credentials = z.object({
   email: z.email(),
@@ -42,6 +43,10 @@ export function createApp(database: Db) {
   });
 
   app.get("/health", (c) => c.json({ ok: true }));
+
+  app.get("/api/me/summary", async (c) => {
+    return c.json(await getTaskSummary(database, c.get("userId")), 200);
+  });
 
   app.post("/auth/register", async (c) => {
     const body = await c.req.json().catch(() => null);

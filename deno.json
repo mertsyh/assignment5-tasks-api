@@ -9,7 +9,10 @@
     "ui:install": "cd ui && deno install",
     "ui:dev": "cd ui && deno task dev",
     "db:generate": "deno run -A --node-modules-dir=auto npm:drizzle-kit@^0.31 generate",
-    "db:migrate": "deno run -A scripts/migrate.ts"
+    "db:migrate": "deno run -A scripts/migrate.ts",
+    "demo:summary": "deno run -A scripts/compare-summary.ts",
+    "demo:api": "deno run -A scripts/capture-api.ts",
+    "demo:indexes": "deno run -A scripts/compare-indexes.ts"
   },
   "imports": {
     "hono": "npm:hono@^4",
@@ -21,7 +24,8 @@
     "@libsql/client": "npm:@libsql/client@^0.15",
     "@std/assert": "jsr:@std/assert@^1",
     "drizzle-kit": "npm:drizzle-kit@^0.31",
-    "drizzle-orm/libsql/migrator": "npm:drizzle-orm@^0.44/libsql/migrator"
+    "drizzle-orm/libsql/migrator": "npm:drizzle-orm@^0.44/libsql/migrator",
+    "drizzle-orm/logger": "npm:drizzle-orm@^0.44/logger"
   },
   "fmt": {
     "lineWidth": 90

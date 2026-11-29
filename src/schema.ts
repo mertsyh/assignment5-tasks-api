@@ -1,5 +1,5 @@
-// STUDENT NAME, STUDENT NUMBER
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+// Mehmet Mert Seyhan, 2300007247
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // Worked example: the users table.
@@ -30,5 +30,5 @@ export const tasks = sqliteTable("tasks", {
   priority: text("priority", { enum: ["low", "medium", "high"] })
     .notNull().default("medium"),
   createdAt: integer("created_at").notNull().default(sql`(strftime('%s','now'))`),
-});
+}, (table) => [index("idx_tasks_user_status").on(table.userId, table.status)]);
 // "todo" | "in-progress" | "done". A task belongs to one user (userId).
