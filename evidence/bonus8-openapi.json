@@ -13,6 +13,25 @@
       }
     },
     "schemas": {
+      "TracedErrorResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "requestId"
+            ]
+          }
+        ]
+      },
       "ErrorResponse": {
         "type": "object",
         "properties": {
@@ -203,6 +222,15 @@
         "responses": {
           "200": {
             "description": "OpenAPI document",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -222,6 +250,15 @@
         "responses": {
           "200": {
             "description": "Swagger UI",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "text/html": {
                 "schema": {
@@ -241,6 +278,15 @@
         "responses": {
           "200": {
             "description": "Process is running",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -259,10 +305,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -283,6 +338,15 @@
         "responses": {
           "200": {
             "description": "Active own tasks counted by status",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -309,6 +373,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -319,10 +392,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -344,6 +426,15 @@
         "responses": {
           "200": {
             "description": "Users without password hashes",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -390,6 +481,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -400,6 +500,15 @@
           },
           "403": {
             "description": "Authenticated user is not an admin",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -410,10 +519,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -439,6 +557,15 @@
         "responses": {
           "201": {
             "description": "User and welcome task created",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -449,6 +576,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -459,6 +595,15 @@
           },
           "409": {
             "description": "Email already registered",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -469,10 +614,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -498,6 +652,15 @@
         "responses": {
           "200": {
             "description": "JWT valid for one hour",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -516,6 +679,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -526,6 +698,15 @@
           },
           "401": {
             "description": "Invalid email or password",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -536,10 +717,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -570,6 +760,15 @@
         "responses": {
           "201": {
             "description": "Task created",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -580,6 +779,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -590,6 +798,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -600,10 +817,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -658,6 +884,15 @@
         "responses": {
           "200": {
             "description": "Page of active own tasks",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -691,6 +926,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -701,6 +945,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -711,10 +964,19 @@
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -747,6 +1009,15 @@
         "responses": {
           "200": {
             "description": "Active own task",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -757,6 +1028,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -767,6 +1047,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -777,20 +1066,38 @@
           },
           "404": {
             "description": "Task not found for this user",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -831,6 +1138,15 @@
         "responses": {
           "200": {
             "description": "Task replaced",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -841,6 +1157,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -851,6 +1176,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -861,20 +1195,38 @@
           },
           "404": {
             "description": "Task not found for this user",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -905,6 +1257,15 @@
         "responses": {
           "200": {
             "description": "Task soft-deleted",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -923,6 +1284,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -933,6 +1303,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -943,20 +1322,38 @@
           },
           "404": {
             "description": "Task not found for this user",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
@@ -989,6 +1386,15 @@
         "responses": {
           "200": {
             "description": "Deleted own task restored",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -999,6 +1405,15 @@
           },
           "400": {
             "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1009,6 +1424,15 @@
           },
           "401": {
             "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -1019,20 +1443,38 @@
           },
           "404": {
             "description": "Task not found for this user",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }
           },
           "500": {
             "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TracedErrorResponse"
                 }
               }
             }

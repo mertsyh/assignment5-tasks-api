@@ -1,0 +1,16 @@
+Bonus 10: request logging (real HTTP, temporary database)
+GET /health: HTTP 200; x-request-id: 0e631e83-7dac-4caa-8391-e8702eddd6df
+POST /auth/register: HTTP 201; x-request-id: 15cbd650-d84a-4802-85b5-a4acca804347
+POST /auth/login: HTTP 200; x-request-id: 1b484e6f-2098-4cb8-8835-6e8cbbc2490c
+GET /api/tasks: HTTP 200; x-request-id: d4fbd993-561a-4f39-9500-98d6f7dce15c
+GET /api/tasks/9999: HTTP 404; x-request-id: 8347bf12-b79d-4b00-94d4-7980db744b17
+{"error":"task not found","issues":[],"requestId":"8347bf12-b79d-4b00-94d4-7980db744b17"}
+GET /unknown: HTTP 404; x-request-id: aac934ac-eb12-4e57-be43-6784ebbad7ba
+{"error":"not found","issues":[],"requestId":"aac934ac-eb12-4e57-be43-6784ebbad7ba"}
+GET /api/tasks: HTTP 401; x-request-id: 90a3cd45-a601-4c83-b416-2b5272deb867
+GET /api/admin/users: HTTP 403; x-request-id: 010c4703-3a30-4d02-b4b7-7af3bdd763e0
+POST /api/tasks: HTTP 400; x-request-id: 666461ba-77c7-430a-95c9-bd62e0207af4
+POST /auth/register: HTTP 500; x-request-id: d3efd4fc-a142-470e-b440-ad2f1b11fa93
+{"error":"internal server error","issues":[],"requestId":"d3efd4fc-a142-470e-b440-ad2f1b11fa93"}
+Verified one JSON log per request; header/body/log ids match for 404 and 500.
+Password, hash, JWT, signing secret, email and raw database error absent from logs.

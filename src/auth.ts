@@ -55,6 +55,7 @@ export type Env = {
   Variables: {
     userId: number;
     role: Role;
+    requestId: string;
   };
 };
 

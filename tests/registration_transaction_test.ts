@@ -57,7 +57,11 @@ Deno.test("a failing welcome insert rolls registration back and permits a later 
 
     const response = await app.request("/auth/register", registration);
     assertEquals(response.status, 500);
-    assertEquals(await response.json(), { error: "internal server error", issues: [] });
+    assertEquals(await response.json(), {
+      error: "internal server error",
+      issues: [],
+      requestId: response.headers.get("x-request-id"),
+    });
     assertEquals(await database.db.select().from(users), []);
     assertEquals(await database.db.select().from(tasks), []);
 

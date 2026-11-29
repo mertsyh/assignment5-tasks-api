@@ -1,0 +1,10 @@
+{"requestId":"0e631e83-7dac-4caa-8391-e8702eddd6df","method":"GET","path":"/health","status":200,"ms":1}
+{"requestId":"15cbd650-d84a-4802-85b5-a4acca804347","method":"POST","path":"/auth/register","status":201,"ms":56}
+{"requestId":"1b484e6f-2098-4cb8-8835-6e8cbbc2490c","method":"POST","path":"/auth/login","status":200,"ms":53}
+{"requestId":"d4fbd993-561a-4f39-9500-98d6f7dce15c","method":"GET","path":"/api/tasks","status":200,"ms":3}
+{"requestId":"8347bf12-b79d-4b00-94d4-7980db744b17","method":"GET","path":"/api/tasks/:id","status":404,"ms":1}
+{"requestId":"aac934ac-eb12-4e57-be43-6784ebbad7ba","method":"GET","path":"/<unmatched>","status":404,"ms":0}
+{"requestId":"90a3cd45-a601-4c83-b416-2b5272deb867","method":"GET","path":"/api/tasks","status":401,"ms":0}
+{"requestId":"010c4703-3a30-4d02-b4b7-7af3bdd763e0","method":"GET","path":"/api/admin/users","status":403,"ms":0}
+{"requestId":"666461ba-77c7-430a-95c9-bd62e0207af4","method":"POST","path":"/api/tasks","status":400,"ms":1}
+{"requestId":"d3efd4fc-a142-470e-b440-ad2f1b11fa93","method":"POST","path":"/auth/register","status":500,"ms":50,"error":"internal_server_error"}

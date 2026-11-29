@@ -33,6 +33,15 @@ const ErrorResponse = z.object({
     message: z.string(),
   })),
 }).openapi("ErrorResponse");
+const TracedErrorResponse = ErrorResponse.extend({
+  requestId: z.uuid(),
+}).openapi("TracedErrorResponse");
+export const requestIdHeaders = {
+  "x-request-id": {
+    description: "Server-generated UUID identifying this request",
+    schema: { type: "string", format: "uuid" },
+  },
+} as const;
 const Task = z.object({
   id: z.number().int(),
   userId: z.number().int(),
@@ -48,6 +57,7 @@ const User = z.object({ id: z.number().int(), email: z.email() }).openapi("User"
 const Ok = z.object({ ok: z.boolean() });
 const json = <T extends z.ZodType>(schema: T, description: string) => ({
   description,
+  headers: requestIdHeaders,
   content: { "application/json": { schema } },
 });
 const body = <T extends z.ZodType>(schema: T) => ({
@@ -56,8 +66,8 @@ const body = <T extends z.ZodType>(schema: T) => ({
 });
 const badRequest = { 400: json(ErrorResponse, "Invalid body, query or task id") };
 const unauthorized = { 401: json(ErrorResponse, "Missing or invalid Bearer JWT") };
-const notFound = { 404: json(ErrorResponse, "Task not found for this user") };
-const serverError = { 500: json(ErrorResponse, "Internal server error") };
+const notFound = { 404: json(TracedErrorResponse, "Task not found for this user") };
+const serverError = { 500: json(TracedErrorResponse, "Internal server error") };
 const security = [{ Bearer: [] }];
 
 export const routes = {

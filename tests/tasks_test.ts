@@ -319,6 +319,7 @@ Deno.test("reading a missing task returns 404", async () => {
   assertEquals(await response.json(), {
     error: "task not found",
     issues: [],
+    requestId: response.headers.get("x-request-id"),
   });
 });
 
@@ -339,6 +340,7 @@ Deno.test("a user cannot read another user's task", async () => {
   assertEquals(await response.json(), {
     error: "task not found",
     issues: [],
+    requestId: response.headers.get("x-request-id"),
   });
 });
 
@@ -388,6 +390,7 @@ Deno.test("updating a missing task returns 404", async () => {
   assertEquals(await response.json(), {
     error: "task not found",
     issues: [],
+    requestId: response.headers.get("x-request-id"),
   });
 });
 
@@ -477,6 +480,7 @@ Deno.test("deleting a missing task returns 404", async () => {
   assertEquals(await response.json(), {
     error: "task not found",
     issues: [],
+    requestId: response.headers.get("x-request-id"),
   });
 });
 
@@ -592,6 +596,7 @@ Deno.test("an unknown route returns the common error shape", async () => {
   assertEquals(await response.json(), {
     error: "not found",
     issues: [],
+    requestId: response.headers.get("x-request-id"),
   });
 });
 
@@ -808,7 +813,11 @@ Deno.test("restore rejects active and missing tasks", async () => {
       headers,
     });
     assertEquals(response.status, 404);
-    assertEquals(await response.json(), { error: "task not found", issues: [] });
+    assertEquals(await response.json(), {
+      error: "task not found",
+      issues: [],
+      requestId: response.headers.get("x-request-id"),
+    });
   }
 
   assertEquals((await app.request(`/api/tasks/${id}`, { headers })).status, 200);
@@ -827,7 +836,11 @@ Deno.test("a user cannot restore another user's deleted task", async () => {
     headers: { authorization: `Bearer ${otherToken}` },
   });
   assertEquals(denied.status, 404);
-  assertEquals(await denied.json(), { error: "task not found", issues: [] });
+  assertEquals(await denied.json(), {
+    error: "task not found",
+    issues: [],
+    requestId: denied.headers.get("x-request-id"),
+  });
   assertEquals((await app.request(path, { headers })).status, 404);
 
   const restored = await app.request(`${path}/restore`, { method: "POST", headers });

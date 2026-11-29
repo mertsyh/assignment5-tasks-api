@@ -49,7 +49,8 @@ reads and counts.
 
 Zod validates bodies, pagination and task ids. POST and PUT share a schema: title is
 required, status defaults to `todo`, and priority defaults to `medium`. PUT resets omitted
-course code and due date to `null`. Errors use `{ error, issues }`.
+course code and due date to `null`. Errors use `{ error, issues }`; 404 and 500 also
+include `requestId`. Every response has an `x-request-id` header.
 
 ## API with curl (R8)
 
@@ -95,7 +96,7 @@ curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --da
 
 ```text
 HTTP 200
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NTk3NTYsImV4cCI6MTc5NTk2MzM1NiwianRpIjoiNzA0NTllZWYtYWM1ZC00YTNhLWFiYTMtNjNlMmVmYzE0NzJmIn0.cYtuqeVc0alAJ-MD0EyTw-E_iyr9o3QnDYXWOnGAxAI"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NjAxMTEsImV4cCI6MTc5NTk2MzcxMSwianRpIjoiMjAwYTk0YjMtMWMyYi00OTZiLThlNDItMjBkMzU0YjU1MGNiIn0.4_APe_V3YuOE6pcHgGzP6aMBURgSY8MLa9EMS1_9IsU"}
 ```
 
 Use the returned token as `$TOKEN` in the following requests.
@@ -108,7 +109,7 @@ curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "con
 
 ```text
 HTTP 201
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}
 ```
 
 ### List tasks with pagination and a filter
@@ -119,7 +120,7 @@ curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Auth
 
 ```text
 HTTP 200
-{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}],"page":1,"limit":2,"total":1}
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}],"page":1,"limit":2,"total":1}
 ```
 
 ### Read one task
@@ -130,7 +131,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}
 ```
 
 ### Update a task
@@ -141,7 +142,7 @@ curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "co
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959756}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795960111}
 ```
 
 ### Task summary
@@ -174,7 +175,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 404
-{"error":"task not found","issues":[]}
+{"error":"task not found","issues":[],"requestId":"96ffa668-fcc6-4f5f-8b36-3c81d16dcb9b"}
 ```
 
 ### Restore a task
@@ -185,7 +186,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKE
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959756}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795960111}
 ```
 
 ## My own log (R8)
@@ -267,8 +268,8 @@ use `tx`. Duplicate emails return 409 without adding a task.
 
 The rollback test uses a SQLite trigger to fail the second insert with
 `SQLITE_CONSTRAINT_TRIGGER: forced welcome-task failure`. The response is 500, with no
-user or task left behind. Removing the trigger allows registration to succeed. This test's
-error log is intentional.
+user or task left behind. Removing the trigger allows registration to succeed. Request
+logging records a sanitized 500 entry without exposing the underlying SQL or parameters.
 
 Tests also cover retained rows, restore, ownership, pagination and invalid tokens. CRUD
 fixtures archive their welcome task first and use task ids returned by the API.
@@ -523,6 +524,52 @@ Full output: [evidence/bonus9-rbac.txt](evidence/bonus9-rbac.txt). Tests cover
 promotion, password exclusion and ownership. Local migration preserved all existing
 records (4 users, 2 sessions, 21 tasks) and assigned `user` to existing accounts.
 
+## Bonus 10: Logging and request ids
+
+`src/logging.ts` runs before all routes. It creates a server-generated UUID, adds
+`x-request-id` to every response and writes one JSON line after the handler finishes. The
+line contains `requestId`, `method`, `path`, `status` and elapsed `ms`. Handled exceptions
+still produce one line; 500 entries add `error: "internal_server_error"`. All 404 and 500
+bodies carry the same id as their response header and request log. OpenAPI documents the
+header and traced error schema.
+
+Only these fields are logged. Request/response bodies, headers, cookies, queries and raw
+exception details are excluded. `path` uses the registered route template, such as
+`/api/tasks/:id`; unknown paths use `/<unmatched>`. This also keeps secrets placed in URL
+path segments out of the logs. Incoming request ids are replaced by a new UUID.
+
+Actual log excerpt from `deno task demo:logs`:
+
+```jsonl
+{"requestId":"0e631e83-7dac-4caa-8391-e8702eddd6df","method":"GET","path":"/health","status":200,"ms":1}
+{"requestId":"8347bf12-b79d-4b00-94d4-7980db744b17","method":"GET","path":"/api/tasks/:id","status":404,"ms":1}
+{"requestId":"d3efd4fc-a142-470e-b440-ad2f1b11fa93","method":"POST","path":"/auth/register","status":500,"ms":50,"error":"internal_server_error"}
+```
+
+The 500 was forced by a SQLite trigger in a temporary database; registration rolled back.
+Its response included `x-request-id: d3efd4fc-a142-470e-b440-ad2f1b11fa93`:
+
+```json
+{
+  "error": "internal server error",
+  "issues": [],
+  "requestId": "d3efd4fc-a142-470e-b440-ad2f1b11fa93"
+}
+```
+
+Tests check one log per request, headers on successes and failures, matching ids in
+404/500 bodies and 20 concurrent requests with distinct ids. Privacy checks search
+captured lines for actual passwords, stored bcrypt hashes, JWTs, signing secrets, cookies
+and sensitive values deliberately placed in queries, paths and exceptions.
+
+```powershell
+deno test -A tests/logging_test.ts
+deno task demo:logs
+```
+
+Full logs: [evidence/bonus10-logs.jsonl](evidence/bonus10-logs.jsonl). HTTP checks:
+[evidence/bonus10-requests.txt](evidence/bonus10-requests.txt).
+
 ## Verification
 
-77 tests passed. Type checking, lint and formatting checks also passed.
+82 tests passed. Type checking, lint and formatting checks also passed.

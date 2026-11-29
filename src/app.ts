@@ -3,7 +3,8 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 import { HTTPException } from "hono/http-exception";
-import { routes } from "./openapi.ts";
+import { requestIdHeaders, routes } from "./openapi.ts";
+import { type LogWriter, requestLogging } from "./logging.ts";
 import {
   checkPassword,
   hashPassword,
@@ -19,7 +20,11 @@ import { getTaskSummary } from "./summary.ts";
 import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 const activeOwnTask = (id: number, userId: number) =>
   and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.deletedAt));
-export function createApp(database: Db, jwtSecret = readJwtSecret()) {
+export function createApp(
+  database: Db,
+  jwtSecret = readJwtSecret(),
+  writeLog?: LogWriter,
+) {
   const app = new OpenAPIHono<Env>({
     defaultHook: (result, c) => {
       if (!result.success) {
@@ -27,6 +32,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       }
     },
   });
+  app.use("*", requestLogging(writeLog));
   app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
     type: "http",
     scheme: "bearer",
@@ -44,6 +50,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
     responses: {
       200: {
         description: "OpenAPI document",
+        headers: requestIdHeaders,
         content: {
           "application/json": { schema: { type: "object" } },
         },
@@ -57,6 +64,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
     responses: {
       200: {
         description: "Swagger UI",
+        headers: requestIdHeaders,
         content: {
           "text/html": { schema: { type: "string" } },
         },
@@ -69,11 +77,10 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
     if (error instanceof HTTPException && [400, 415].includes(error.status)) {
       return c.json({ error: "validation failed", issues: [] }, 400);
     }
-    console.error("Unhandled API error:", error);
-
     return c.json({
       error: "internal server error",
       issues: [],
+      requestId: c.get("requestId"),
     }, 500);
   });
 
@@ -197,6 +204,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       return c.json({
         error: "task not found",
         issues: [],
+        requestId: c.get("requestId"),
       }, 404);
     }
 
@@ -215,6 +223,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       return c.json({
         error: "task not found",
         issues: [],
+        requestId: c.get("requestId"),
       }, 404);
     }
 
@@ -232,6 +241,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       return c.json({
         error: "task not found",
         issues: [],
+        requestId: c.get("requestId"),
       }, 404);
     }
 
@@ -251,12 +261,18 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       .returning();
 
     if (!restored) {
-      return c.json({ error: "task not found", issues: [] }, 404);
+      return c.json({
+        error: "task not found",
+        issues: [],
+        requestId: c.get("requestId"),
+      }, 404);
     }
 
     return c.json(restored, 200);
   });
-  app.notFound((c) => c.json({ error: "not found", issues: [] }, 404));
+  app.notFound((c) =>
+    c.json({ error: "not found", issues: [], requestId: c.get("requestId") }, 404)
+  );
 
   return app;
 }
