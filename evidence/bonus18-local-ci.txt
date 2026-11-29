@@ -1,0 +1,15 @@
+Bonus 18: local Linux verification (not a GitHub Actions run)
+Runtime image: denoland/deno:2.9.7
+Project mounted read-only at /project; dependency cache in /tmp/deno-ci.
+
+Command executed inside the container:
+deno ci && deno fmt --check && deno lint && deno task check && deno task test
+
+deno ci: passed
+deno fmt --check: Checked 84 files
+deno lint: Checked 57 files
+deno task check: passed
+deno task test: ok | 125 passed | 0 failed (23s)
+Container exit code: 0
+
+Hosted green and intentional red GitHub Actions runs are still pending.

@@ -967,6 +967,57 @@ non-root Linux user. Dependency layer ordering and copying the cache into the ru
 stage follow the
 [official Deno Docker guide](https://docs.deno.com/runtime/reference/docker/).
 
+## Bonus 18: Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to every branch and on pull requests. It uses
+Ubuntu and Deno 2.9.7, matching the local runtime and Docker image. After `deno ci`
+installs locked dependencies, it runs these checks in order:
+
+```text
+deno fmt --check
+deno lint
+deno task check
+deno task test
+```
+
+A failed step stops the job. The test task includes `--unstable-kv` and loads the tracked
+public `.env.test`. Database fixtures use temporary files. CI does not need the
+development database, `.env.production`, Docker or account secrets. The job has read-only
+repository permission and a ten-minute timeout. Checkout does not keep Git credentials in
+the working directory.
+
+The same install and four check commands passed locally in a Linux container using
+`denoland/deno:2.9.7`: 125 tests passed, zero failed. The project was mounted read-only;
+dependencies and temporary databases stayed inside the disposable container. See
+[evidence/bonus18-local-ci.txt](evidence/bonus18-local-ci.txt).
+
+Status: workflow prepared; hosted green and red run links still need to be recorded after
+the commits are pushed. Local checks alone are not proof of a GitHub Actions run. The
+repository's [Actions page](https://github.com/mertsyh/assignment5-tasks-api/actions) will
+show the `ci` runs.
+
+To capture the required failure and recovery, after the initial successful push:
+
+1. On a separate branch named `ci-proof`, add `tests/ci_proof_test.ts` with this content:
+
+   ```typescript
+   // Mehmet Mert Seyhan, 2300007247
+   import { assertEquals } from "@std/assert";
+
+   Deno.test("CI detects a failing test", () => {
+     assertEquals(1 + 1, 3);
+   });
+   ```
+
+2. Format the file, commit and push the branch. Save the failed run URL. The test step
+   should fail with the assertion mismatch; this file must not be merged into `main`.
+3. Change the expected result from `3` to `2`, commit and push that branch again. Save the
+   successful run URL.
+4. Add both exact run URLs and the observed failure/fix to this section. The links must
+   point to actual runs, not just the Actions list.
+
+Commit and push steps are performed by the repository owner.
+
 ## Verification
 
 125 tests passed. Type checking, lint and formatting checks also passed.
