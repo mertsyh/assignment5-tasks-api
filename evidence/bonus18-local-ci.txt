@@ -12,4 +12,4 @@ deno task check: passed
 deno task test: ok | 125 passed | 0 failed (23s)
 Container exit code: 0
 
-Hosted green and intentional red GitHub Actions runs are still pending.
+This record covers local checks only. See bonus18-hosted-ci.txt for hosted results.

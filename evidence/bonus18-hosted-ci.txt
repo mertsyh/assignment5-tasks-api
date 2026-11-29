@@ -1,0 +1,23 @@
+Bonus 18: hosted GitHub Actions results verified through the GitHub REST API
+
+Initial green run:
+https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46282634894
+Branch: main
+Commit: e32a20b46039f9eef9423df477980360e79d8a53
+Status: completed
+Conclusion: success
+
+Intentional red run:
+https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46283065002
+Branch: ci-proof
+Commit: c47dcbbb7c1220adee0c4eb4378c66aa7122e7fe
+Status: completed
+Conclusion: failure
+Formatting, lint and type-check steps: success
+Test step: failure
+
+The committed test intentionally expected 3 for 1 + 1.
+The local reproduction reported actual 2, expected 3, and AssertionError.
+The expected value is now fixed to 2 in the working tree.
+Local recovery: deno task test returned ok | 126 passed | 0 failed (21s).
+Hosted recovery after the fix: awaiting the owner's commit and push.

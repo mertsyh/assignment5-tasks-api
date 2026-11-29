@@ -1,7 +1,7 @@
 // Mehmet Mert Seyhan, 2300007247
 import { assertEquals } from "@std/assert";
 
-// Intentional failure for the assignment's red CI run. Fix the expected value to 2.
-Deno.test("CI detects a failing test", () => {
-  assertEquals(1 + 1, 3);
+// The red CI proof used 3; the corrected expectation demonstrates recovery.
+Deno.test("CI proof passes after correcting the expected value", () => {
+  assertEquals(1 + 1, 2);
 });

@@ -996,32 +996,20 @@ The first hosted
 completed successfully on `main` for commit `e32a20b`. Formatting, lint, type checks and
 tests all passed. The run conclusion was verified through GitHub's API.
 
-Status: the intentional red run and subsequent recovery are still pending. The
-repository's [Actions page](https://github.com/mertsyh/assignment5-tasks-api/actions)
-shows the `ci` runs.
+On the separate `ci-proof` branch, commit `c47dcbb` added a deliberately wrong assertion
+in `tests/ci_proof_test.ts`: `assertEquals(1 + 1, 3)`. The hosted
+[red run](https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46283065002)
+failed at the Test step, after formatting, lint and type checks succeeded. GitHub's API
+confirmed the failed run and step. The same test locally reported
+`AssertionError: Values are not equal`, with actual `2` and expected `3`.
 
-To capture the required failure and recovery, after the initial successful push:
-
-1. On a separate branch named `ci-proof`, add `tests/ci_proof_test.ts` with this content:
-
-   ```typescript
-   // Mehmet Mert Seyhan, 2300007247
-   import { assertEquals } from "@std/assert";
-
-   Deno.test("CI detects a failing test", () => {
-     assertEquals(1 + 1, 3);
-   });
-   ```
-
-2. Format the file, commit and push the branch. Save the failed run URL. The test step
-   should fail with the assertion mismatch; this file must not be merged into `main`.
-3. Change the expected result from `3` to `2`, commit and push that branch again. Save the
-   successful run URL.
-4. Add both exact run URLs and the observed failure/fix to this section. The links must
-   point to actual runs, not just the Actions list.
+The expected value is now corrected to `2`; all 126 tests pass locally after the fix. A
+new hosted run after pushing this fix is still needed to record recovery. The first green
+run and intentional red run above are actual runs; no recovery result is claimed yet. See
+[evidence/bonus18-hosted-ci.txt](evidence/bonus18-hosted-ci.txt).
 
 Commit and push steps are performed by the repository owner.
 
 ## Verification
 
-125 tests passed. Type checking, lint and formatting checks also passed.
+126 tests passed. Type checking, lint and formatting checks also passed.
