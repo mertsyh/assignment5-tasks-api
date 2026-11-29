@@ -73,6 +73,23 @@ const serverError = { 500: json(TracedErrorResponse, "Internal server error") };
 const security = [{ Bearer: [] }];
 
 export const routes = {
+  websocket: createRoute({
+    method: "get",
+    path: "/ws",
+    tags: ["Live updates"],
+    security: [{ WebSocketToken: [] }],
+    description:
+      "Upgrade with a valid JWT. Receive { type, task } for this user's committed task changes. Connection closes when the JWT expires.",
+    request: {
+      query: z.object({ token: z.string().optional().openapi({ format: "password" }) }),
+    },
+    responses: {
+      101: { description: "WebSocket connected", headers: requestIdHeaders },
+      ...badRequest,
+      ...unauthorized,
+      ...serverError,
+    },
+  }),
   uploadAttachment: createRoute({
     method: "post",
     path: "/api/tasks/{id}/attachment",

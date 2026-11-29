@@ -20,7 +20,7 @@ export function signToken(
 export async function verifyToken(
   token: string,
   secret = getConfig().jwtSecret,
-): Promise<{ userId: number; role: Role } | null> {
+): Promise<{ userId: number; role: Role; expiresAt: number } | null> {
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
       algorithms: ["HS256"],
@@ -31,7 +31,8 @@ export async function verifyToken(
       !/^\d+$/.test(payload.sub ?? "") || !Number.isSafeInteger(userId) || userId <= 0
     ) return null;
     if (payload.role !== "user" && payload.role !== "admin") return null;
-    return { userId, role: payload.role };
+    if (typeof payload.exp !== "number") return null;
+    return { userId, role: payload.role, expiresAt: payload.exp };
   } catch {
     return null;
   }

@@ -682,6 +682,56 @@ tests cover PNG/JPEG round trips, size boundaries, 400/413/415, authentication, 
 replacement, missing files, rollback cleanup, storage failure, unsafe stored paths and
 delete/restore. Local migration preserved all existing records.
 
+## Bonus 13: WebSocket live updates
+
+GET `/ws?token=...` verifies the JWT before `Deno.upgradeWebSocket()`. Missing, invalid,
+expired and wrongly signed tokens return 401. A valid token without a WebSocket handshake
+returns 400. Successful upgrades return 101. The query token is not logged.
+
+`src/websocket.ts` keeps a `Map<number, Set<WebSocket>>`: a user id maps to all of that
+user's open connections. Open adds a connection; close/error removes it. Connections close
+with code 1008 when their JWT expires. Log in again and reconnect afterward.
+
+After a successful task write, only the owner's sockets receive `{ type, task }`. Types
+are `created`, `updated`, `deleted` and `restored`; attachment uploads also send
+`updated`. Deleted events contain the retained task with `deletedAt` set. Failed
+validation, failed writes and ownership violations send no task event. Disconnected
+clients do not turn a committed write into an HTTP failure.
+
+Run the small client demonstration:
+
+```powershell
+deno task demo:websocket
+```
+
+The recording uses a temporary database and three real WebSocket clients. A and B belong
+to user 1 and maintain separate active-task lists. Both observed create, update, delete
+and restore in order: their task ids changed from `[]` to `[1]`, then to `[]` on deletion
+and back to `[1]` on restore. C belongs to user 2 and received only its own new task.
+Actual output:
+
+```text
+Client A: 4 events; client B: 4 events; client C: 1 own event.
+After disconnect: 0 owner connections, 0 other-user connections.
+```
+
+Full events and handshake logs:
+[evidence/bonus13-websocket.txt](evidence/bonus13-websocket.txt). The client is in
+`scripts/websocket-client.ts`. This demonstration uses network clients; no screen capture
+or browser automation is involved.
+
+Connections live in one API process, and events are not replayed. After reconnecting,
+reload the task list with GET `/api/tasks`. OpenAPI describes the handshake; Swagger UI
+does not act as a WebSocket client.
+
+```powershell
+deno test -A --env-file=.env.test tests/websocket_test.ts
+```
+
+Six integration tests cover token failures, two-owner connections, isolation, successful
+and failed writes, attachment events, disconnect/reconnect and JWT expiry. Request logging
+keeps the original Deno 101 response intact so that the upgrade still succeeds.
+
 ## Verification
 
-98 tests passed. Type checking, lint and formatting checks also passed.
+104 tests passed. Type checking, lint and formatting checks also passed.

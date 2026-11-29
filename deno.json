@@ -21,7 +21,8 @@
     "demo:rbac": "deno run -A scripts/capture-rbac.ts",
     "demo:logs": "deno run -A scripts/capture-logs.ts",
     "demo:health": "deno run -A --env-file=.env.test scripts/capture-health.ts",
-    "demo:attachments": "deno run -A scripts/capture-attachments.ts"
+    "demo:attachments": "deno run -A scripts/capture-attachments.ts",
+    "demo:websocket": "deno run -A scripts/capture-websocket.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",

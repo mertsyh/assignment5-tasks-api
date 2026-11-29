@@ -18,6 +18,7 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
       "/health": ["get"],
       "/healthz": ["get"],
       "/readyz": ["get"],
+      "/ws": ["get"],
       "/auth/register": ["post"],
       "/auth/login": ["post"],
       "/api/me/summary": ["get"],
@@ -47,6 +48,8 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
     assert(spec.paths["/auth/login"].post.responses[401]);
     assert(spec.paths["/api/admin/users"].get.responses[403]);
     assert(spec.paths["/readyz"].get.responses[503]);
+    assert(spec.paths["/ws"].get.responses[101]);
+    assertEquals(spec.paths["/ws"].get.security, [{ WebSocketToken: [] }]);
     assert(spec.paths["/api/tasks/{id}/attachment"].post.responses[413]);
     assert(spec.paths["/api/tasks/{id}/attachment"].post.responses[415]);
     assertEquals(spec.components.schemas.Credentials.properties.password.minLength, 8);

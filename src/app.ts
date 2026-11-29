@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { requestIdHeaders, routes } from "./openapi.ts";
 import { type LogWriter, requestLogging } from "./logging.ts";
 import { getConfig } from "./config.ts";
+import { TaskSocketHub } from "./websocket.ts";
 import {
   AttachmentStore,
   type AttachmentType,
@@ -18,6 +19,7 @@ import {
   requireAuth,
   requireRole,
   signToken,
+  verifyToken,
 } from "./auth.ts";
 import type { Env } from "./auth.ts";
 import type { Db } from "./db.ts";
@@ -31,6 +33,7 @@ export function createApp(
   jwtSecret = getConfig().jwtSecret,
   writeLog?: LogWriter,
   uploadDirectory = getConfig().uploadDir,
+  sockets = new TaskSocketHub(),
 ) {
   const attachments = new AttachmentStore(uploadDirectory);
   const app = new OpenAPIHono<Env>({
@@ -45,6 +48,12 @@ export function createApp(
     type: "http",
     scheme: "bearer",
     bearerFormat: "JWT",
+  });
+  app.openAPIRegistry.registerComponent("securitySchemes", "WebSocketToken", {
+    type: "apiKey",
+    in: "query",
+    name: "token",
+    description: "JWT checked before WebSocket upgrade; query strings are not logged",
   });
   app.doc("/openapi.json", {
     openapi: "3.0.0",
@@ -93,6 +102,23 @@ export function createApp(
   });
 
   app.openapi(routes.health, (c) => c.json({ ok: true }, 200));
+
+  app.openapi(routes.websocket, async (c) => {
+    const token = c.req.valid("query").token;
+    const identity = token ? await verifyToken(token, jwtSecret) : null;
+    if (!identity) return c.json({ error: "unauthorized", issues: [] }, 401);
+    if (c.req.header("upgrade")?.toLowerCase() !== "websocket") {
+      return c.json({ error: "websocket upgrade required", issues: [] }, 400);
+    }
+    let upgrade;
+    try {
+      upgrade = Deno.upgradeWebSocket(c.req.raw);
+    } catch {
+      return c.json({ error: "invalid websocket handshake", issues: [] }, 400);
+    }
+    sockets.connect(identity.userId, upgrade.socket, identity.expiresAt);
+    return upgrade.response;
+  });
 
   app.openapi(routes.healthz, (c) => c.json({ ok: true }, 200));
   app.openapi(routes.readyz, async (c) => {
@@ -156,6 +182,7 @@ export function createApp(
     }
     // The new attachment is already committed. Old-file cleanup must not undo success.
     if (result.previous) await attachments.remove(result.previous).catch(() => {});
+    sockets.publish(result.task.userId, "updated", result.task);
     return c.json(result.task, 200);
   });
 
@@ -258,6 +285,7 @@ export function createApp(
       userId: c.get("userId"),
     }).returning();
 
+    sockets.publish(task.userId, "created", task);
     return c.json(task, 201);
   });
   app.openapi(routes.listTasks, async (c) => {
@@ -324,6 +352,7 @@ export function createApp(
       }, 404);
     }
 
+    sockets.publish(task.userId, "updated", task);
     return c.json(task, 200);
   });
   app.openapi(routes.deleteTask, async (c) => {
@@ -332,7 +361,7 @@ export function createApp(
     const [deleted] = await database.db.update(tasks)
       .set({ deletedAt: Math.floor(Date.now() / 1000) })
       .where(activeOwnTask(data.id, c.get("userId")))
-      .returning({ id: tasks.id });
+      .returning();
 
     if (!deleted) {
       return c.json({
@@ -342,6 +371,7 @@ export function createApp(
       }, 404);
     }
 
+    sockets.publish(deleted.userId, "deleted", deleted);
     return c.json({ ok: true }, 200);
   });
 
@@ -365,6 +395,7 @@ export function createApp(
       }, 404);
     }
 
+    sockets.publish(restored.userId, "restored", restored);
     return c.json(restored, 200);
   });
   app.notFound((c) =>

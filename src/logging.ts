@@ -14,7 +14,9 @@ export function requestLogging(write: LogWriter = console.log): MiddlewareHandle
     try {
       await next();
     } finally {
-      c.header("x-request-id", requestId);
+      // Reconstructing Deno's special 101 response would break the WebSocket upgrade.
+      if (c.res.status === 101) c.res.headers.set("x-request-id", requestId);
+      else c.header("x-request-id", requestId);
       // Only registered templates are logged; URL parameters and unknown paths may contain secrets.
       const registered = routePath(c, -1);
       const path = registered && !registered.includes("*") ? registered : "/<unmatched>";

@@ -10,6 +10,12 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT"
+      },
+      "WebSocketToken": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "token",
+        "description": "JWT checked before WebSocket upgrade; query strings are not logged"
       }
     },
     "schemas": {
@@ -304,6 +310,101 @@
                   "required": [
                     "ok"
                   ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TracedErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ws": {
+      "get": {
+        "tags": [
+          "Live updates"
+        ],
+        "security": [
+          {
+            "WebSocketToken": []
+          }
+        ],
+        "description": "Upgrade with a valid JWT. Receive { type, task } for this user's committed task changes. Connection closes when the JWT expires.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "password"
+            },
+            "required": false,
+            "name": "token",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "WebSocket connected",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or task id",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid Bearer JWT",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
