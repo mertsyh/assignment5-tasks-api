@@ -872,6 +872,101 @@ an in-flight read racing with invalidation, restart isolation and SQLite fallbac
 fixtures can omit the optional cache; these tests use a real isolated Deno KV store.
 Direct SQL edits outside the API bypass invalidation and become visible after expiry.
 
+## Bonus 17: Docker
+
+Verified with Docker Desktop's Linux engine 29.9.3. The image built successfully, and
+registration data survived removing and recreating the container with the same named
+volume. Both containers ran as UID 1993.
+
+The Dockerfile pins Deno 2.9.7 and uses the Debian image for the native libSQL module. It
+installs locked dependencies with `deno ci --prod --skip-types` before copying `src/`.
+Changing API code can reuse this dependency layer. The lockfile is frozen during caching
+and startup. The final stage includes the Deno cache, runtime code and Drizzle migrations.
+It leaves out tests, UI, evidence and development scripts. `.dockerignore` uses an
+allowlist, so host databases, environment files, uploads and Windows `node_modules` are
+not sent to Docker. The shared import map still includes Drizzle Kit and test assertions.
+Moving those into a separate development configuration could make the image smaller.
+
+The process runs as `deno`, rather than root. A new named volume inherits the image's
+`/data` directory ownership. SQLite, uploads and KV all use paths inside `/data` and
+survive container removal. The default production configuration requires a JWT secret from
+the caller; none is baked into the image. Use the same secret after a restart if existing
+JWTs should remain valid.
+
+After installing and starting Docker Desktop with Linux containers:
+
+```powershell
+docker build -t tasks-api .
+docker volume create tasksdata
+$env:JWT_SECRET = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+docker run -d --rm --name tasks-api-demo -p 127.0.0.1:8000:8000 -v tasksdata:/data -e JWT_SECRET tasks-api
+curl.exe -sS http://localhost:8000/readyz
+curl.exe -sS -w "\nHTTP %{http_code}\n" -H "content-type: application/json" --data-binary "@evidence/api/credentials.json" http://localhost:8000/auth/register
+docker stop tasks-api-demo
+docker run -d --rm --name tasks-api-demo -p 127.0.0.1:8000:8000 -v tasksdata:/data -e JWT_SECRET tasks-api
+curl.exe -sS http://localhost:8000/readyz
+curl.exe -sS -w "\nHTTP %{http_code}\n" -H "content-type: application/json" --data-binary "@evidence/api/credentials.json" http://localhost:8000/auth/register
+docker image inspect tasks-api --format '{{.Size}}'
+docker exec tasks-api-demo id -u
+docker stop tasks-api-demo
+Remove-Item Env:JWT_SECRET
+```
+
+Wait for `/readyz` to return 200 before each registration. On an initially empty volume,
+the expected registration statuses are 201 and then 409. These are expected results, not
+captured output. Stopping the demo container keeps `tasksdata` for the next run. The image
+size command prints local uncompressed bytes; it is not the registry's compressed download
+size.
+
+`deno task demo:docker` automates the same proof with real curl. It builds `tasks-api`,
+creates a uniquely named temporary volume, waits for readiness, checks the non-root UID,
+registers a user, removes the first container and repeats registration in a new one. It
+expects 201 then 409. It records the image ID and size in `evidence/bonus17-docker.txt`
+only after success, and removes its own containers and temporary volume. It uses a random
+local port and does not touch `tasksdata` or the development database. The JWT secret
+stays in the child process environment and is not printed in the evidence. The demo
+requires Docker and curl; the normal test suite does not require Docker.
+
+Actual output from `deno task demo:docker`:
+
+```text
+Docker server: 29.9.3
+Image size (bytes): 399863986
+
+Container 1: readyz HTTP 200; UID 1993
+First registration:
+HTTP 201
+{"id":1,"email":"docker-proof@example.com"}
+Stopped and removed first container; kept the named volume.
+
+Container 2: readyz HTTP 200; UID 1993
+Same registration in a new container:
+HTTP 409
+{"error":"email already registered","issues":[]}
+```
+
+The measured image size is about 381.3 MiB. Full output, including the image ID and
+temporary volume name, is in [evidence/bonus17-docker.txt](evidence/bonus17-docker.txt).
+The demo removed its two containers and temporary volume after the successful proof.
+
+Runtime permissions:
+
+| Flag                                       | Purpose                                                                 |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `--allow-net=0.0.0.0:8000`                 | Listen for API and WebSocket connections on the container port.         |
+| `--allow-read`                             | Read migrations, modules and native module platform detection files.    |
+| `--allow-write=/data`                      | Write SQLite, attachments and the KV database in the volume.            |
+| `--allow-env`                              | Read application configuration and native package environment settings. |
+| `--allow-ffi=/deno-dir`                    | Load the cached native libSQL module.                                   |
+| `--allow-sys`                              | Allow system information used by native package detection.              |
+| `--unstable-cron`, `--unstable-kv`         | Enable the scheduled purge and Deno KV cache.                           |
+| `--cached-only`, `--frozen`, `--no-prompt` | Use cached locked dependencies and fail instead of prompting.           |
+
+No subprocess permission is granted to the API. File permissions also apply to the
+non-root Linux user. Dependency layer ordering and copying the cache into the runtime
+stage follow the
+[official Deno Docker guide](https://docs.deno.com/runtime/reference/docker/).
+
 ## Verification
 
 125 tests passed. Type checking, lint and formatting checks also passed.

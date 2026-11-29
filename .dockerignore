@@ -1,0 +1,18 @@
+# Only runtime inputs enter the build context. This excludes ui/, tests/, .env*,
+# databases, uploads, evidence, .git and Windows node_modules.
+**
+!Dockerfile
+!.dockerignore
+!deno.json
+!deno.lock
+!src/
+!src/**
+!drizzle/
+!drizzle/**
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/node_modules
+**/uploads

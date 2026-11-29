@@ -1,0 +1,19 @@
+Bonus 17: Docker (actual Docker and curl output)
+Docker server: 29.9.3
+Image ID: sha256:78802fca983c7898d2fe1cfa483e800e5dcce82e3b6ac717f31df92395bcebd1
+Image size (bytes): 399863986
+Named volume: tasks-proof-28349147-02b1-453e-9466-42b3da558d7d
+
+Container 1: readyz HTTP 200; UID 1993
+First registration:
+HTTP 201
+{"id":1,"email":"docker-proof@example.com"}
+Stopped and removed first container; kept the named volume.
+
+Container 2: readyz HTTP 200; UID 1993
+Same registration in a new container:
+HTTP 409
+{"error":"email already registered","issues":[]}
+The existing user survived container removal and recreation.
+
+Removed only the demo containers and demo volume; kept tasks-api image.
