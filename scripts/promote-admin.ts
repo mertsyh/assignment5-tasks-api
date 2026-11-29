@@ -3,11 +3,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { createDb, migrate } from "../src/db.ts";
 import { users } from "../src/schema.ts";
+import { getConfig } from "../src/config.ts";
 
 /** Operator-only command: promotes an existing account, preserving its password. */
 export async function promoteAdmin(
   email: string | undefined,
-  databaseUrl = Deno.env.get("DATABASE_URL") ?? "file:./tasks.db",
+  databaseUrl = getConfig().databaseUrl,
 ) {
   const parsed = z.email().safeParse(email);
   if (!parsed.success) throw new Error("ADMIN_EMAIL must be a valid registered email.");
@@ -26,7 +27,7 @@ export async function promoteAdmin(
 
 if (import.meta.main) {
   try {
-    const user = await promoteAdmin(Deno.env.get("ADMIN_EMAIL"));
+    const user = await promoteAdmin(getConfig().adminEmail);
     console.log(`Admin ready: ${user.email}. Log in again to receive an admin JWT.`);
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

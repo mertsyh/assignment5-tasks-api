@@ -18,8 +18,8 @@ deno task test
 ```
 
 Defaults: `http://localhost:8000` and `file:./tasks.db`. Configuration comes from process
-environment variables; `.env` is not loaded automatically. Pending migrations run at
-startup.
+environment variables validated by `src/config.ts`; `.env` is not loaded automatically.
+`deno task test` loads `.env.test`. Pending migrations run at startup.
 
 Optional UI, in a second terminal:
 
@@ -570,6 +570,65 @@ deno task demo:logs
 Full logs: [evidence/bonus10-logs.jsonl](evidence/bonus10-logs.jsonl). HTTP checks:
 [evidence/bonus10-requests.txt](evidence/bonus10-requests.txt).
 
+## Bonus 11: Health, readiness and configuration
+
+GET `/healthz` returns 200 `{ "ok": true }` without touching SQLite. GET `/readyz`
+executes `SELECT 1` on every request and returns 200 `{ "ready": true }` or 503
+`{ "ready": false }`. Readiness responses use `Cache-Control: no-store`. Both routes are
+public and documented in OpenAPI; `/health` remains available.
+
+`src/config.ts` reads environment settings once per process, validates them with Zod and
+returns one frozen configuration object. The server, JWT helpers and operator scripts use
+it instead of reading environment variables independently.
+
+| Setting        | Default / validation                                       |
+| -------------- | ---------------------------------------------------------- |
+| `PORT`         | 8000; integer from 1 to 65535                              |
+| `DATABASE_URL` | `file:./tasks.db`; non-empty SQLite `file:` URL            |
+| `APP_ENV`      | `development`; accepts `development`, `test`, `production` |
+| `JWT_SECRET`   | `dev-secret` for development; non-empty                    |
+| `ADMIN_EMAIL`  | Optional; valid email when supplied                        |
+
+Production requires an explicit non-default JWT secret of at least 32 bytes. Missing,
+empty or short production secrets stop startup before the database is opened. Invalid
+ports, database URLs and environment names also stop startup. Error messages name the
+invalid fields without printing their values.
+
+```powershell
+deno task start:test
+# deno run -A --env-file=.env.test src/main.ts (port 8001)
+deno task start:prod
+# deno run -A --env-file=.env.production src/main.ts
+```
+
+`.env.test` contains public test settings; automated tests still use temporary database
+files. `.env.production` is ignored by Git. For a fresh checkout, copy
+`.env.production.example` to `.env.production` and replace the empty `JWT_SECRET` with a
+random value of at least 32 bytes. Process environment variables take precedence over
+env-file values. Do not commit the real production file.
+
+Actual curl output from a temporary database:
+
+```powershell
+curl.exe -sS "$BASE/healthz"
+# HTTP 200: {"ok":true}
+curl.exe -sS "$BASE/readyz"
+# HTTP 200: {"ready":true}
+```
+
+After closing that database client, `/readyz` returned HTTP 503 `{"ready":false}`;
+`/healthz` continued to return HTTP 200 `{"ok":true}`. Starting with an invalid port or
+the default production secret exited with code 1 and created no database file.
+
+```powershell
+deno test -A --env-file=.env.test tests/config_test.ts tests/readiness_test.ts
+deno task demo:health
+```
+
+Full HTTP and startup output: [evidence/bonus11-health.txt](evidence/bonus11-health.txt).
+Tests also verify a fresh readiness query each time and request ids on failure responses.
+JWT production-secret coverage now lives in `tests/config_test.ts`.
+
 ## Verification
 
-82 tests passed. Type checking, lint and formatting checks also passed.
+87 tests passed. Type checking, lint and formatting checks also passed.

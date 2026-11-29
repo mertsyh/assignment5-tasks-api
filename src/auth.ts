@@ -3,27 +3,13 @@ import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import type { MiddlewareHandler } from "hono";
 import type { Role } from "./schema.ts";
+import { getConfig } from "./config.ts";
 export const hashPassword = (plain: string) => bcrypt.hash(plain, 10);
 export const checkPassword = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
-export function readJwtSecret(
-  secret = Deno.env.get("JWT_SECRET") ?? "dev-secret",
-  appEnv = Deno.env.get("APP_ENV"),
-) {
-  if (
-    !secret.trim() || (appEnv === "production" &&
-      (secret === "dev-secret" || new TextEncoder().encode(secret).length < 32))
-  ) {
-    throw new Error(
-      "JWT_SECRET must be set to a secret of at least 32 bytes in production.",
-    );
-  }
-  return secret;
-}
-
 export function signToken(
   userId: number,
-  secret = readJwtSecret(),
+  secret = getConfig().jwtSecret,
   role: Role = "user",
 ): Promise<string> {
   return new SignJWT({ role }).setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -33,7 +19,7 @@ export function signToken(
 
 export async function verifyToken(
   token: string,
-  secret = readJwtSecret(),
+  secret = getConfig().jwtSecret,
 ): Promise<{ userId: number; role: Role } | null> {
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {

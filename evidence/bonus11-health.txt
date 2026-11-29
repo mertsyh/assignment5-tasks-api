@@ -1,0 +1,17 @@
+Bonus 11: health, readiness and configuration (temporary databases)
+Validated environment from --env-file: test
+GET /healthz: HTTP 200
+{"ok":true}
+GET /readyz: HTTP 200
+{"ready":true}
+Closed the temporary database client:
+GET /readyz: HTTP 503
+{"ready":false}
+GET /healthz: HTTP 200
+{"ok":true}
+Startup bad-port: exit 1
+Invalid configuration: PORT: Invalid input: expected number, received NaN
+Database file was not created.
+Startup default-production-secret: exit 1
+Invalid configuration: JWT_SECRET: must be a non-default secret of at least 32 bytes in production
+Database file was not created.

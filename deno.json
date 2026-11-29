@@ -2,7 +2,9 @@
   "tasks": {
     "dev": "deno run -A --watch src/main.ts",
     "start": "deno run -A src/main.ts",
-    "test": "deno test -A",
+    "test": "deno test -A --env-file=.env.test",
+    "start:prod": "deno run -A --env-file=.env.production src/main.ts",
+    "start:test": "deno run -A --env-file=.env.test src/main.ts",
     "check": "deno check src/*.ts tests/*.ts scripts/*.ts drizzle.config.ts",
     "fmt": "deno fmt",
     "lint": "deno lint",
@@ -17,7 +19,8 @@
     "demo:docs": "deno run -A scripts/capture-docs.ts",
     "admin:promote": "deno run -A scripts/promote-admin.ts",
     "demo:rbac": "deno run -A scripts/capture-rbac.ts",
-    "demo:logs": "deno run -A scripts/capture-logs.ts"
+    "demo:logs": "deno run -A scripts/capture-logs.ts",
+    "demo:health": "deno run -A --env-file=.env.test scripts/capture-health.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",

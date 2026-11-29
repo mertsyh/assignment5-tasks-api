@@ -3,6 +3,8 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.test
+!.env.production.example
 *.db
 *.db-*
 uploads/

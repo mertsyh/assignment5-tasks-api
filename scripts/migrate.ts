@@ -1,7 +1,8 @@
 // Mehmet Mert Seyhan, 2300007247
 import { createDb, migrate } from "../src/db.ts";
+import { getConfig } from "../src/config.ts";
 
-const database = createDb(Deno.env.get("DATABASE_URL") ?? "file:./tasks.db");
+const database = createDb(getConfig().databaseUrl);
 
 try {
   await migrate(database);

@@ -5,10 +5,10 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { HTTPException } from "hono/http-exception";
 import { requestIdHeaders, routes } from "./openapi.ts";
 import { type LogWriter, requestLogging } from "./logging.ts";
+import { getConfig } from "./config.ts";
 import {
   checkPassword,
   hashPassword,
-  readJwtSecret,
   requireAuth,
   requireRole,
   signToken,
@@ -17,12 +17,12 @@ import type { Env } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { tasks, users } from "./schema.ts";
 import { getTaskSummary } from "./summary.ts";
-import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 const activeOwnTask = (id: number, userId: number) =>
   and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.deletedAt));
 export function createApp(
   database: Db,
-  jwtSecret = readJwtSecret(),
+  jwtSecret = getConfig().jwtSecret,
   writeLog?: LogWriter,
 ) {
   const app = new OpenAPIHono<Env>({
@@ -85,6 +85,17 @@ export function createApp(
   });
 
   app.openapi(routes.health, (c) => c.json({ ok: true }, 200));
+
+  app.openapi(routes.healthz, (c) => c.json({ ok: true }, 200));
+  app.openapi(routes.readyz, async (c) => {
+    c.header("cache-control", "no-store");
+    try {
+      await database.db.run(sql`SELECT 1`);
+      return c.json({ ready: true }, 200);
+    } catch {
+      return c.json({ ready: false }, 503);
+    }
+  });
 
   app.openapi(routes.summary, async (c) => {
     return c.json(await getTaskSummary(database, c.get("userId")), 200);

@@ -16,6 +16,8 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
     });
     const expected: Record<string, string[]> = {
       "/health": ["get"],
+      "/healthz": ["get"],
+      "/readyz": ["get"],
       "/auth/register": ["post"],
       "/auth/login": ["post"],
       "/api/me/summary": ["get"],
@@ -43,6 +45,7 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
     assert(spec.paths["/auth/register"].post.responses[409]);
     assert(spec.paths["/auth/login"].post.responses[401]);
     assert(spec.paths["/api/admin/users"].get.responses[403]);
+    assert(spec.paths["/readyz"].get.responses[503]);
     assertEquals(spec.components.schemas.Credentials.properties.password.minLength, 8);
     assertEquals(spec.components.schemas.TaskInput.properties.title.maxLength, 100);
     assertEquals(spec.components.schemas.TaskInput.properties.status.default, "todo");

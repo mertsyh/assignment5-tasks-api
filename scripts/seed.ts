@@ -3,13 +3,14 @@ import { eq } from "drizzle-orm";
 import { hashPassword } from "../src/auth.ts";
 import { createDb, migrate } from "../src/db.ts";
 import { tasks, users } from "../src/schema.ts";
+import { getConfig } from "../src/config.ts";
 
 export const demoEmails = ["demo1@example.com", "demo2@example.com"] as const;
 export const demoPassword = "DemoStudy123!";
 
 export async function seed(
-  databaseUrl = Deno.env.get("DATABASE_URL") ?? "file:./tasks.db",
-  appEnv = Deno.env.get("APP_ENV"),
+  databaseUrl = getConfig().databaseUrl,
+  appEnv: string = getConfig().appEnv,
 ) {
   // Check before opening the database or applying any migrations.
   if (appEnv?.trim().toLowerCase() === "production") {

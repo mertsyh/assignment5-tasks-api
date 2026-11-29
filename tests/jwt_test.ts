@@ -1,8 +1,8 @@
 // Mehmet Mert Seyhan, 2300007247
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import { decodeJwt, SignJWT } from "jose";
 import { createApp } from "../src/app.ts";
-import { readJwtSecret, signToken, verifyToken } from "../src/auth.ts";
+import { signToken, verifyToken } from "../src/auth.ts";
 import { createDb, migrate } from "../src/db.ts";
 import { QueryRecorder } from "../scripts/compare-summary.ts";
 import { freshDatabaseApp } from "./helpers.ts";
@@ -62,12 +62,6 @@ Deno.test("JWT expires after one hour and authentication makes no database queri
   } finally {
     database.client.close();
   }
-});
-
-Deno.test("production refuses default or short JWT secrets", () => {
-  assertThrows(() => readJwtSecret("dev-secret", "production"), Error, "JWT_SECRET");
-  assertThrows(() => readJwtSecret("short", "production"), Error, "JWT_SECRET");
-  assertEquals(readJwtSecret(secret, "production"), secret);
 });
 
 Deno.test("JWT requires expiry and issued-at claims", async () => {

@@ -71,6 +71,21 @@ const serverError = { 500: json(TracedErrorResponse, "Internal server error") };
 const security = [{ Bearer: [] }];
 
 export const routes = {
+  healthz: createRoute({
+    method: "get",
+    path: "/healthz",
+    tags: ["Health"],
+    responses: { 200: json(Ok, "Process is running"), ...serverError },
+  }),
+  readyz: createRoute({
+    method: "get",
+    path: "/readyz",
+    tags: ["Health"],
+    responses: {
+      200: json(z.object({ ready: z.literal(true) }), "Database answered SELECT 1"),
+      503: json(z.object({ ready: z.literal(false) }), "Database unavailable"),
+    },
+  }),
   adminUsers: createRoute({
     method: "get",
     path: "/api/admin/users",
