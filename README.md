@@ -779,6 +779,50 @@ validation of day limits, database failure, attachment cleanup, API completion t
 and owner-only live deletion events. Migration preserved existing local records; the
 cleanup demonstration used only temporary data.
 
+## Bonus 15: Rate limit on login
+
+`src/login-rate-limit.ts` stores failure counts by lower-case email. The one-minute window
+starts with the first failed login. Five failures return 401; later attempts return 429
+with `Retry-After` in whole seconds, even if the supplied password is now correct. Blocked
+requests skip the user query and password check and do not extend the window. A successful
+login clears earlier failures; expired windows start again.
+
+Checks for the same email run in sequence so concurrent requests cannot all pass the limit
+before bcrypt finishes. Other emails use independent counters. Unknown emails are limited
+too. Invalid request bodies return 400 without counting a password failure. Database
+errors release the queue and do not count as wrong credentials. Expired entries are
+cleaned up during later requests. OpenAPI documents 429 and `Retry-After`.
+
+```powershell
+deno test -A --env-file=.env.test tests/login_rate_limit_test.ts
+deno task demo:rate-limit
+```
+
+Actual curl output from a temporary database with a controlled clock:
+
+```text
+Wrong password 1: HTTP 401
+Wrong password 2: HTTP 401
+Wrong password 3: HTTP 401
+Wrong password 4: HTTP 401
+Wrong password 5: HTTP 401
+Attempt 6, correct password: HTTP 429; Retry-After: 60
+{"error":"too many login attempts","issues":[]}
+```
+
+The demo advances its clock by 59,001 ms: the correct password still receives 429 with
+`Retry-After: 1`. Another 999 ms reaches the exact expiry and login returns 200. This
+clock is injected for the demonstration; the normal app uses `Date.now()`. Full output:
+[evidence/bonus15-rate-limit.txt](evidence/bonus15-rate-limit.txt).
+
+Seven tests cover the threshold, correct-password blocking, successful reset, expiry,
+email isolation/case variants, unknown emails, invalid bodies, concurrent attempts and
+database errors. The blocked-request test also verifies zero database queries.
+
+This limit is local to one API process and resets on restart. Several servers do not share
+counters. It also does not stop attempts spread across many different emails; it is not a
+global or IP-based limit.
+
 ## Verification
 
-110 tests passed. Type checking, lint and formatting checks also passed.
+117 tests passed. Type checking, lint and formatting checks also passed.

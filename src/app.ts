@@ -7,6 +7,7 @@ import { requestIdHeaders, routes } from "./openapi.ts";
 import { type LogWriter, requestLogging } from "./logging.ts";
 import { getConfig } from "./config.ts";
 import { TaskSocketHub } from "./websocket.ts";
+import { LoginRateLimiter } from "./login-rate-limit.ts";
 import {
   AttachmentStore,
   type AttachmentType,
@@ -34,6 +35,7 @@ export function createApp(
   writeLog?: LogWriter,
   uploadDirectory = getConfig().uploadDir,
   sockets = new TaskSocketHub(),
+  loginLimiter = new LoginRateLimiter(),
 ) {
   const attachments = new AttachmentStore(uploadDirectory);
   const app = new OpenAPIHono<Env>({
@@ -259,23 +261,22 @@ export function createApp(
 
   app.openapi(routes.login, async (c) => {
     const data = c.req.valid("json");
-
     const { email, password } = data;
-
-    const [user] = await database.db.select()
-      .from(users)
-      .where(eq(users.email, email));
-
-    if (!user || !(await checkPassword(password, user.passwordHash))) {
-      return c.json({
-        error: "invalid email or password",
-        issues: [],
-      }, 401);
-    }
-
-    const token = await signToken(user.id, jwtSecret, user.role);
-
-    return c.json({ token }, 200);
+    return await loginLimiter.use(email, async () => {
+      const retryAfter = loginLimiter.retryAfter(email);
+      if (retryAfter > 0) {
+        c.header("Retry-After", String(retryAfter));
+        return c.json({ error: "too many login attempts", issues: [] }, 429);
+      }
+      const [user] = await database.db.select().from(users).where(eq(users.email, email));
+      if (!user || !(await checkPassword(password, user.passwordHash))) {
+        loginLimiter.recordFailure(email);
+        return c.json({ error: "invalid email or password", issues: [] }, 401);
+      }
+      const token = await signToken(user.id, jwtSecret, user.role);
+      loginLimiter.clear(email);
+      return c.json({ token }, 200);
+    });
   });
   app.openapi(routes.createTask, async (c) => {
     const data = c.req.valid("json");

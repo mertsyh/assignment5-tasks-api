@@ -1,0 +1,21 @@
+Bonus 15: rate limit (real curl, temporary database, controlled clock)
+Clock advances explicitly below; the demo does not wait a real minute.
+Wrong password 1: HTTP 401
+{"error":"invalid email or password","issues":[]}
+Wrong password 2: HTTP 401
+{"error":"invalid email or password","issues":[]}
+Wrong password 3: HTTP 401
+{"error":"invalid email or password","issues":[]}
+Wrong password 4: HTTP 401
+{"error":"invalid email or password","issues":[]}
+Wrong password 5: HTTP 401
+{"error":"invalid email or password","issues":[]}
+Attempt 6, correct password: HTTP 429; Retry-After: 60
+{"error":"too many login attempts","issues":[]}
+Advanced controlled clock by 59,001 ms:
+Correct password before expiry: HTTP 429; Retry-After: 1
+{"error":"too many login attempts","issues":[]}
+Advanced controlled clock by another 999 ms (exact 60-second boundary):
+Correct password at expiry: HTTP 200
+JWT received (omitted from report).
+Verified request logs omit email, password, password hash and JWT.

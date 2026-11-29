@@ -1255,6 +1255,32 @@
               }
             }
           },
+          "429": {
+            "description": "Five failed logins for this email within one minute",
+            "headers": {
+              "x-request-id": {
+                "description": "Server-generated UUID identifying this request",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "Retry-After": {
+                "description": "Whole seconds until another login can be checked",
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "headers": {

@@ -46,6 +46,7 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
     }
     assert(spec.paths["/auth/register"].post.responses[409]);
     assert(spec.paths["/auth/login"].post.responses[401]);
+    assert(spec.paths["/auth/login"].post.responses[429].headers["Retry-After"]);
     assert(spec.paths["/api/admin/users"].get.responses[403]);
     assert(spec.paths["/readyz"].get.responses[503]);
     assert(spec.paths["/ws"].get.responses[101]);

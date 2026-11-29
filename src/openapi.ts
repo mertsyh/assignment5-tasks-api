@@ -217,6 +217,16 @@ export const routes = {
       200: json(z.object({ token: z.string() }), "JWT valid for one hour"),
       ...badRequest,
       401: json(ErrorResponse, "Invalid email or password"),
+      429: {
+        ...json(ErrorResponse, "Five failed logins for this email within one minute"),
+        headers: {
+          ...requestIdHeaders,
+          "Retry-After": {
+            description: "Whole seconds until another login can be checked",
+            schema: { type: "string", pattern: "^[0-9]+$" },
+          },
+        },
+      },
       ...serverError,
     },
   }),

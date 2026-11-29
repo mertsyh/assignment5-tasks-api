@@ -23,7 +23,8 @@
     "demo:health": "deno run -A --env-file=.env.test scripts/capture-health.ts",
     "demo:attachments": "deno run -A scripts/capture-attachments.ts",
     "demo:websocket": "deno run -A scripts/capture-websocket.ts",
-    "demo:cron": "deno run -A --unstable-cron scripts/capture-cron.ts"
+    "demo:cron": "deno run -A --unstable-cron scripts/capture-cron.ts",
+    "demo:rate-limit": "deno run -A scripts/capture-rate-limit.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",
