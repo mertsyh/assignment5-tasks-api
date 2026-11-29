@@ -991,10 +991,14 @@ The same install and four check commands passed locally in a Linux container usi
 dependencies and temporary databases stayed inside the disposable container. See
 [evidence/bonus18-local-ci.txt](evidence/bonus18-local-ci.txt).
 
-Status: workflow prepared; hosted green and red run links still need to be recorded after
-the commits are pushed. Local checks alone are not proof of a GitHub Actions run. The
-repository's [Actions page](https://github.com/mertsyh/assignment5-tasks-api/actions) will
-show the `ci` runs.
+The first hosted
+[green run](https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46282634894)
+completed successfully on `main` for commit `e32a20b`. Formatting, lint, type checks and
+tests all passed. The run conclusion was verified through GitHub's API.
+
+Status: the intentional red run and subsequent recovery are still pending. The
+repository's [Actions page](https://github.com/mertsyh/assignment5-tasks-api/actions)
+shows the `ci` runs.
 
 To capture the required failure and recovery, after the initial successful push:
 
