@@ -29,6 +29,7 @@ export const tasks = sqliteTable("tasks", {
   dueDate: text("due_date"),
   deletedAt: integer("deleted_at"),
   attachment: text("attachment"),
+  completedAt: integer("completed_at"),
   status: text("status", { enum: ["todo", "in-progress", "done"] })
     .notNull().default("todo"),
   priority: text("priority", { enum: ["low", "medium", "high"] })

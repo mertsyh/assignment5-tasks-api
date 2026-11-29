@@ -43,6 +43,13 @@
       "when": 1795961740634,
       "tag": "0005_add_task_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795964374987,
+      "tag": "0006_add_task_completion_time",
+      "breakpoints": true
     }
   ]
 }

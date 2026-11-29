@@ -58,6 +58,9 @@ export async function seed(
           userId: user.id,
           title,
           status: statuses[(taskIndex + index) % statuses.length],
+          completedAt: statuses[(taskIndex + index) % statuses.length] === "done"
+            ? Math.floor(Date.now() / 1000)
+            : null,
           priority: priorities[taskIndex % priorities.length],
           courseCode: taskIndex % 2 === 0 ? "SEN0415" : null,
           dueDate: taskIndex % 2 === 0 ? "2030-12-01" : null,

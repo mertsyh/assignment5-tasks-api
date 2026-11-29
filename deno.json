@@ -1,11 +1,11 @@
 {
   "tasks": {
-    "dev": "deno run -A --watch src/main.ts",
-    "start": "deno run -A src/main.ts",
+    "dev": "deno run -A --unstable-cron --watch src/main.ts",
+    "start": "deno run -A --unstable-cron src/main.ts",
     "test": "deno test -A --env-file=.env.test",
-    "start:prod": "deno run -A --env-file=.env.production src/main.ts",
-    "start:test": "deno run -A --env-file=.env.test src/main.ts",
-    "check": "deno check src/*.ts tests/*.ts scripts/*.ts drizzle.config.ts",
+    "start:prod": "deno run -A --unstable-cron --env-file=.env.production src/main.ts",
+    "start:test": "deno run -A --unstable-cron --env-file=.env.test src/main.ts",
+    "check": "deno check --unstable-cron src/*.ts tests/*.ts scripts/*.ts drizzle.config.ts",
     "fmt": "deno fmt",
     "lint": "deno lint",
     "ui:install": "cd ui && deno install",
@@ -22,7 +22,8 @@
     "demo:logs": "deno run -A scripts/capture-logs.ts",
     "demo:health": "deno run -A --env-file=.env.test scripts/capture-health.ts",
     "demo:attachments": "deno run -A scripts/capture-attachments.ts",
-    "demo:websocket": "deno run -A scripts/capture-websocket.ts"
+    "demo:websocket": "deno run -A scripts/capture-websocket.ts",
+    "demo:cron": "deno run -A --unstable-cron scripts/capture-cron.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",

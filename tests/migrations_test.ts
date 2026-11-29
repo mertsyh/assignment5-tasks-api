@@ -111,6 +111,7 @@ Deno.test("migrations preserve users, sessions and tasks from the previous schem
       dueDate: null,
       deletedAt: null,
       attachment: null,
+      completedAt: null,
       status: "in-progress",
       priority: "high",
       createdAt: 1700000000,

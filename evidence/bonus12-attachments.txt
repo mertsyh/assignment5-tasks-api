@@ -2,7 +2,7 @@ Bonus 12: attachment curl checks (temporary database and upload directory)
 
 Upload PNG
 HTTP 200
-{"id":1,"userId":1,"title":"Upload proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":"a43d9784-33f7-4372-8472-f6a75dff1c5c.png","status":"todo","priority":"medium","createdAt":1795961899}
+{"id":1,"userId":1,"title":"Upload proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":"26572c34-9fc5-4dc7-8abd-654bbdc7bc77.png","completedAt":null,"status":"todo","priority":"medium","createdAt":1795964638}
 
 Download PNG
 HTTP 200; content-type: image/png
@@ -22,4 +22,4 @@ HTTP 415
 
 Another user cannot replace the attachment
 HTTP 404
-{"error":"task not found","issues":[],"requestId":"248e843f-c997-4ace-ae44-e7e06e897fc2"}
+{"error":"task not found","issues":[],"requestId":"221e5e76-96f3-4d20-9441-d4efe5185336"}

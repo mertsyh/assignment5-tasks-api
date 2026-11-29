@@ -2,27 +2,27 @@ Bonus 13: live updates (real HTTP and WebSocket clients, temporary database)
 Client A and B belong to user 1; client C belongs to user 2. Initial task lists are empty.
 GET /ws with an invalid token: HTTP 401
 All three WebSocket clients connected.
-Client A: {"type":"created","task":{"id":1,"userId":1,"title":"Live proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"todo","priority":"medium","createdAt":1795964076}}
+Client A: {"type":"created","task":{"id":1,"userId":1,"title":"Live proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
-Client B: {"type":"created","task":{"id":1,"userId":1,"title":"Live proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"todo","priority":"medium","createdAt":1795964076}}
+Client B: {"type":"created","task":{"id":1,"userId":1,"title":"Live proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
-Client A: {"type":"updated","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client A: {"type":"updated","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
-Client B: {"type":"updated","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client B: {"type":"updated","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
-Client A: {"type":"deleted","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":1795964076,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client A: {"type":"deleted","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":1795964639,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: []
-Client B: {"type":"deleted","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":1795964076,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client B: {"type":"deleted","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":1795964639,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: []
-Client A: {"type":"restored","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client A: {"type":"restored","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
-Client B: {"type":"restored","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"done","priority":"medium","createdAt":1795964076}}
+Client B: {"type":"restored","task":{"id":1,"userId":1,"title":"Live proof updated","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":1795964639,"status":"done","priority":"medium","createdAt":1795964639}}
 Active task ids: [1]
 Client C received only its own new task; no user-1 events were received.
 Client A: 4 events; client B: 4 events; client C: 1 own event.
 After disconnect: 0 owner connections, 0 other-user connections.
 Handshake logs contain /ws and status 101, with no JWT or query string:
-{"requestId":"9656ce93-32f7-4aa2-8520-f70479a65d21","method":"GET","path":"/ws","status":401,"ms":2}
-{"requestId":"486371e1-e62e-4844-8ad0-688362e1ac27","method":"GET","path":"/ws","status":101,"ms":1}
-{"requestId":"2d280f80-3a1e-4a2f-bce1-c471a8269577","method":"GET","path":"/ws","status":101,"ms":0}
-{"requestId":"324a0ff8-7cd2-41ba-88c2-c79822794fd3","method":"GET","path":"/ws","status":101,"ms":0}
+{"requestId":"fc3ff1c0-39e1-4c04-9eeb-3b15b8fa5efb","method":"GET","path":"/ws","status":401,"ms":2}
+{"requestId":"1c8e13b5-85be-423f-aac4-aae037838260","method":"GET","path":"/ws","status":101,"ms":1}
+{"requestId":"0717e23a-df0d-4fb6-bcdf-2528db8b7e14","method":"GET","path":"/ws","status":101,"ms":0}
+{"requestId":"0234988b-52c6-4352-9079-2aad6067f673","method":"GET","path":"/ws","status":101,"ms":0}

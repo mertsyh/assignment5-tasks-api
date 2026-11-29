@@ -1,0 +1,9 @@
+Bonus 14: actual Deno.cron execution (temporary database)
+Proof schedule: * * * * *; production schedule remains 0 3 * * * (UTC).
+Registered: 2026-11-29T15:00:36.639Z
+Before: 5 tasks (2 eligible, 3 retained).
+Cron callback: 2026-11-29T15:01:00.009Z
+{"job":"purge","removed":2}
+Immediate repeat (direct call, not a second scheduled tick):
+{"job":"purge","removed":0}
+Retained: ["Recently done","Old todo","Legacy done, date unknown"]

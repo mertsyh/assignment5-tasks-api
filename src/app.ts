@@ -283,6 +283,7 @@ export function createApp(
     const [task] = await database.db.insert(tasks).values({
       ...data,
       userId: c.get("userId"),
+      completedAt: data.status === "done" ? Math.floor(Date.now() / 1000) : null,
     }).returning();
 
     sockets.publish(task.userId, "created", task);
@@ -338,9 +339,15 @@ export function createApp(
   app.openapi(routes.updateTask, async (c) => {
     const data = c.req.valid("param");
     const body = c.req.valid("json");
+    const now = Math.floor(Date.now() / 1000);
 
     const [task] = await database.db.update(tasks)
-      .set(body)
+      .set({
+        ...body,
+        completedAt: body.status === "done"
+          ? sql`case when ${tasks.status} = 'done' then coalesce(${tasks.completedAt}, ${now}) else ${now} end`
+          : null,
+      })
       .where(activeOwnTask(data.id, c.get("userId")))
       .returning();
 

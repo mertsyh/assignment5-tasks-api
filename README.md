@@ -96,7 +96,7 @@ curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --da
 
 ```text
 HTTP 200
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NjE5MDAsImV4cCI6MTc5NTk2NTUwMCwianRpIjoiZDc3ZTA2MzgtMDFmOC00NWJkLTg0ZmUtYzU0ZDNkYTE2NDFkIn0._j9LgKoB5og6Cvy8jlJwpKdhuQup4aAaMfAbqemLyd4"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NjQ2MzgsImV4cCI6MTc5NTk2ODIzOCwianRpIjoiM2Q3ZTE5Y2UtZmYzYy00MjNhLTlhYWEtY2Y1ZWNlNjY0YjhmIn0.af3sJDsitz4qQFNhkTyOttscQhpeTXA3Aq4spgJyOLg"}
 ```
 
 Use the returned token as `$TOKEN` in the following requests.
@@ -109,7 +109,7 @@ curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "con
 
 ```text
 HTTP 201
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"completedAt":null,"status":"in-progress","priority":"high","createdAt":1795964638}
 ```
 
 ### List tasks with pagination and a filter
@@ -120,7 +120,7 @@ curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Auth
 
 ```text
 HTTP 200
-{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}],"page":1,"limit":2,"total":1}
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"completedAt":null,"status":"in-progress","priority":"high","createdAt":1795964638}],"page":1,"limit":2,"total":1}
 ```
 
 ### Read one task
@@ -131,7 +131,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"completedAt":null,"status":"in-progress","priority":"high","createdAt":1795964638}
 ```
 
 ### Update a task
@@ -142,7 +142,7 @@ curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "co
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"done","priority":"high","createdAt":1795961900}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"completedAt":1795964638,"status":"done","priority":"high","createdAt":1795964638}
 ```
 
 ### Task summary
@@ -175,7 +175,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 404
-{"error":"task not found","issues":[],"requestId":"3dde4be0-3e9a-458f-96fa-8eebfc0bac01"}
+{"error":"task not found","issues":[],"requestId":"a8015b45-f893-4899-83c2-05f3961c8403"}
 ```
 
 ### Restore a task
@@ -186,7 +186,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKE
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"done","priority":"high","createdAt":1795961900}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"completedAt":1795964638,"status":"done","priority":"high","createdAt":1795964638}
 ```
 
 ## My own log (R8)
@@ -597,9 +597,9 @@ invalid fields without printing their values.
 
 ```powershell
 deno task start:test
-# deno run -A --env-file=.env.test src/main.ts (port 8001)
+# deno run -A --unstable-cron --env-file=.env.test src/main.ts (port 8001)
 deno task start:prod
-# deno run -A --env-file=.env.production src/main.ts
+# deno run -A --unstable-cron --env-file=.env.production src/main.ts
 ```
 
 `.env.test` contains public test settings; automated tests still use temporary database
@@ -660,7 +660,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/1/attachment" -H "Authorization: Bearer $T
 
 ```text
 HTTP 200
-{"id":1,"userId":1,"title":"Upload proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":"a43d9784-33f7-4372-8472-f6a75dff1c5c.png","status":"todo","priority":"medium","createdAt":1795961899}
+{"id":1,"userId":1,"title":"Upload proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":"26572c34-9fc5-4dc7-8abd-654bbdc7bc77.png","completedAt":null,"status":"todo","priority":"medium","createdAt":1795964638}
 ```
 
 ```powershell
@@ -732,6 +732,53 @@ Six integration tests cover token failures, two-owner connections, isolation, su
 and failed writes, attachment events, disconnect/reconnect and JWT expiry. Request logging
 keeps the original Deno 101 response intact so that the upgrade still succeeds.
 
+## Bonus 14: A background job with Deno.cron
+
+`0006_add_task_completion_time.sql` adds nullable `completedAt` (Unix seconds). The API
+sets it when a task becomes `done`, preserves it when editing an already completed task,
+and clears it when the task is reopened. Clients cannot choose this timestamp. Soft delete
+and restore preserve it. Existing tasks keep `null` because their actual completion time
+is unknown; they are not purged based on an invented date.
+
+`purgeOldDone(database, days)` in `src/purge.ts` permanently removes rows where status is
+`done` and `completedAt` is strictly older than the cutoff. It uses completion time, not
+creation time. Exactly 30 days old is retained until it becomes older. Unknown completion
+dates and other statuses are retained. The cleanup includes soft-deleted completed tasks;
+purged tasks cannot be restored.
+
+`main.ts` registers the job with `0 3 * * *`: daily at 03:00 UTC while the process is
+running. The dev/start commands include `--unstable-cron`. Deno's scheduler uses UTC and
+requires this flag. [Deno cron documentation](https://docs.deno.com/api/deno/cloud/).
+
+Each run logs `{ "job": "purge", "removed": count }`. Attachment cleanup and owner-only
+WebSocket deletion events follow successful row deletion. A failed delete keeps both rows
+and files. File cleanup failures are logged without paths or raw error details. The job
+uses an abort signal to stop when the server finishes.
+
+```powershell
+deno test -A --env-file=.env.test tests/purge_test.ts
+deno task demo:cron
+```
+
+The demo waits for a real `* * * * *` tick in a temporary database; it does not change the
+production schedule or open `tasks.db`. The recorded callback ran at
+`2026-11-29T15:01:00.009Z`, removing two eligible tasks. An immediate direct repeat
+removed zero; that second call was not another scheduled tick.
+
+```jsonl
+{"job":"purge","removed":2}
+{"job":"purge","removed":0}
+```
+
+Recent completion, an old todo task and a completed task with an unknown date remained.
+Full registration time, callback time and output:
+[evidence/bonus14-cron.txt](evidence/bonus14-cron.txt).
+
+Six tests cover cutoff boundaries, idempotence, old/recent/unknown completion dates,
+validation of day limits, database failure, attachment cleanup, API completion tracking
+and owner-only live deletion events. Migration preserved existing local records; the
+cleanup demonstration used only temporary data.
+
 ## Verification
 
-104 tests passed. Type checking, lint and formatting checks also passed.
+110 tests passed. Type checking, lint and formatting checks also passed.

@@ -51,6 +51,7 @@ const Task = z.object({
   dueDate: z.iso.date().nullable(),
   deletedAt: z.number().int().nullable(),
   attachment: z.string().nullable(),
+  completedAt: z.number().int().nullable(),
   status: Status,
   priority: Priority,
   createdAt: z.number().int(),

@@ -107,6 +107,10 @@
             "type": "string",
             "nullable": true
           },
+          "completedAt": {
+            "type": "integer",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -135,6 +139,7 @@
           "dueDate",
           "deletedAt",
           "attachment",
+          "completedAt",
           "status",
           "priority",
           "createdAt"
