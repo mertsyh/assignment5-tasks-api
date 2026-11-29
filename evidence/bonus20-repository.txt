@@ -1,0 +1,38 @@
+Bonus 20: Git repository verification
+
+Repository: https://github.com/mertsyh/assignment5-tasks-api
+GitHub API visibility: public
+Default branch: main
+Local and remote main: c31f7765aa76e786ca4949958cda788ca9dccac3
+Commit count at verification: 22
+First commit: 03186d34300e6a082d506be642788a27619a3780
+Local git log dates: 2026-11-25 and 2026-11-29
+
+git check-ignore confirmed these paths are excluded:
+.env
+.env.production
+tasks.db
+tasks.db-wal
+node_modules/example.js
+uploads/example.png
+.cache/tasks-cache.sqlite3
+
+Tracked environment files:
+.env.example
+.env.production.example
+.env.test
+
+Tracked file scan found no runtime databases, uploads or node_modules.
+
+Clean tracked-source check:
+git archive HEAD exported the committed source into a temporary tar file.
+The archive was mounted read-only and extracted into /project in a new container.
+Image: denoland/deno:2.9.7
+Container command: tar -xf /source.tar -C /project && deno task test
+No deno ci or npm install was run first.
+Result: ok | 126 passed | 0 failed (16s)
+Container exit code: 0
+The container and temporary tar file were removed after verification.
+
+This verifies a clean Git archive, not a fresh remote clone.
+Submitting the public repository link to the course remains the owner's action.

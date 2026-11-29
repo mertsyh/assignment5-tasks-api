@@ -1012,6 +1012,56 @@ conclusion for that commit. This records the full green, red and green sequence.
 
 Commit and push steps are performed by the repository owner.
 
+## Bonus 20: Git repository
+
+Repository:
+[mertsyh/assignment5-tasks-api](https://github.com/mertsyh/assignment5-tasks-api). The
+GitHub API confirmed that the repository is public and its default branch is `main`. The
+instructor can read the code and history without a collaborator invitation. The repository
+owner must submit this link through the channel announced for the course.
+
+At verification, local and hosted `main` both pointed to `c31f776` and contained 22
+commits. The history spans 25 and 29 November 2026. It records the initial API,
+migrations, individual bonuses, Docker and the CI failure/fix separately. Examples:
+
+| Commit                | Change                                                |
+| --------------------- | ----------------------------------------------------- |
+| `03186d3`             | Initial authentication, CRUD and tests, 25 November.  |
+| `482b88a`             | Generated migrations and task due dates, 25 November. |
+| `8c41ac5`             | Task summary and indexes, 29 November.                |
+| `19d78f1`             | Docker with persistent storage, 29 November.          |
+| `e32a20b`             | Automated CI checks, 29 November.                     |
+| `c47dcbb` / `5271677` | Intentional failing test and its fix, 29 November.    |
+
+The [commit history](https://github.com/mertsyh/assignment5-tasks-api/commits/main/) shows
+the full sequence. Commit dates were not rewritten.
+
+`.gitignore` excludes `.env`, private `.env.*` files, `*.db`, SQLite sidecar files,
+`node_modules/`, `uploads/` and `.cache/`. Only `.env.example`, `.env.production.example`
+and the public `.env.test` are tracked. The examples contain placeholders; `.env.test`
+contains a local test secret, not a production credential. The tracked file list contains
+no runtime database, uploads or installed dependencies.
+
+After cloning:
+
+```powershell
+git clone https://github.com/mertsyh/assignment5-tasks-api.git
+cd assignment5-tasks-api
+deno task test
+```
+
+API tests need Deno 2; no separate Node installation, npm install, Docker, existing
+database or private environment file is required. An internet connection is needed for the
+first dependency download.
+
+For a clean-copy check, `git archive HEAD` exported only the tracked files at `c31f776`.
+The archive was extracted in a disposable Linux container with Deno 2.9.7 and a fresh
+dependency cache. Running `deno task test` directly returned
+`ok | 126 passed | 0 failed (16s)`. This checks the tracked source, rather than relying on
+ignored local files. It is a local archive test, not a separate Git clone. Docker was used
+to isolate this verification; it is not a project test dependency. See
+[evidence/bonus20-repository.txt](evidence/bonus20-repository.txt).
+
 ## Verification
 
 126 tests passed. Type checking, lint and formatting checks also passed.
