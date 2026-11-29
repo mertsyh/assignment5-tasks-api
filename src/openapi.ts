@@ -281,6 +281,7 @@ export const routes = {
   readTask: createRoute({
     method: "get",
     path: "/api/tasks/{id}",
+    summary: "Read an active own task (60-second KV cache)",
     tags: ["Tasks"],
     security,
     request: { params: TaskId },

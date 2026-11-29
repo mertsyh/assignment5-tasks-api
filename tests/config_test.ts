@@ -25,6 +25,7 @@ Deno.test("configuration validates defaults and converts explicit environment va
       jwtSecret: "test-secret",
       adminEmail: "admin@example.com",
       uploadDir: "./custom-uploads",
+      kvPath: "./.cache/tasks-cache.sqlite3",
     },
   );
 });
@@ -42,6 +43,7 @@ Deno.test("configuration rejects bad ports, database URLs, environments and empt
     { APP_ENV: "prod" },
     { JWT_SECRET: " " },
     { UPLOAD_DIR: "" },
+    { KV_PATH: "" },
     { UPLOAD_DIR: "bad\0directory" },
     { ADMIN_EMAIL: "invalid" },
   ];

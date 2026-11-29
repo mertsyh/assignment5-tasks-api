@@ -1552,6 +1552,7 @@
     },
     "/api/tasks/{id}": {
       "get": {
+        "summary": "Read an active own task (60-second KV cache)",
         "tags": [
           "Tasks"
         ],

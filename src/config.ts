@@ -10,6 +10,11 @@ const ConfigSchema = z.object({
     .default("dev-secret"),
   APP_ENV: z.enum(["development", "test", "production"]).default("development"),
   ADMIN_EMAIL: z.email().optional(),
+  KV_PATH: z.string().trim().min(1).regex(
+    /^[^\r\n\0]+$/,
+    "must not contain control characters",
+  )
+    .default("./.cache/tasks-cache.sqlite3"),
   UPLOAD_DIR: z.string().trim().min(1).regex(
     /^[^\r\n\0]+$/,
     "must not contain control characters",
@@ -48,6 +53,7 @@ export function parseConfig(environment: Record<string, string | undefined>) {
     appEnv: values.APP_ENV,
     adminEmail: values.ADMIN_EMAIL,
     uploadDir: values.UPLOAD_DIR,
+    kvPath: values.KV_PATH,
   });
 }
 
@@ -63,5 +69,6 @@ export function getConfig(): Config {
     APP_ENV: Deno.env.get("APP_ENV"),
     ADMIN_EMAIL: Deno.env.get("ADMIN_EMAIL"),
     UPLOAD_DIR: Deno.env.get("UPLOAD_DIR"),
+    KV_PATH: Deno.env.get("KV_PATH"),
   });
 }

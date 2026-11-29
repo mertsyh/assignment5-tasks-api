@@ -5,12 +5,14 @@ import type { Db } from "./db.ts";
 import type { LogWriter } from "./logging.ts";
 import { tasks } from "./schema.ts";
 import type { TaskSocketHub } from "./websocket.ts";
+import type { TaskCache } from "./task-cache.ts";
 
 type PurgeOptions = {
   now?: number;
   attachments?: AttachmentStore;
   sockets?: TaskSocketHub;
   writeLog?: LogWriter;
+  cache?: TaskCache;
 };
 
 /** Permanently remove tasks completed strictly more than `days` days ago. */
@@ -33,6 +35,7 @@ export async function purgeOldDone(
 
   // These side effects run only after the database deletion succeeds.
   for (const task of removed) {
+    await options.cache?.invalidate(task.userId, task.id);
     if (task.attachment && options.attachments) {
       try {
         await options.attachments.remove(task.attachment);

@@ -439,7 +439,7 @@ test verifies that an authenticated task list executes only its list and count q
 Real curl responses above were refreshed with JWT authentication.
 
 ```powershell
-deno test -A tests/jwt_test.ts
+deno test -A --unstable-kv tests/jwt_test.ts
 ```
 
 ## Bonus 8: OpenAPI and a docs page
@@ -462,7 +462,7 @@ JWT security scheme. All routes are listed, including summary and restore. Appli
 from a CDN and require internet access.
 
 ```powershell
-deno test -A tests/openapi_test.ts
+deno test -A --unstable-kv tests/openapi_test.ts
 deno task demo:docs
 ```
 
@@ -515,7 +515,7 @@ HTTP 200
 ```
 
 ```powershell
-deno test -A tests/rbac_test.ts
+deno test -A --unstable-kv tests/rbac_test.ts
 deno task demo:rbac
 ```
 
@@ -563,7 +563,7 @@ captured lines for actual passwords, stored bcrypt hashes, JWTs, signing secrets
 and sensitive values deliberately placed in queries, paths and exceptions.
 
 ```powershell
-deno test -A tests/logging_test.ts
+deno test -A --unstable-kv tests/logging_test.ts
 deno task demo:logs
 ```
 
@@ -589,6 +589,7 @@ it instead of reading environment variables independently.
 | `JWT_SECRET`   | `dev-secret` for development; non-empty                    |
 | `ADMIN_EMAIL`  | Optional; valid email when supplied                        |
 | `UPLOAD_DIR`   | `./uploads`; non-empty path without control characters     |
+| `KV_PATH`      | `./.cache/tasks-cache.sqlite3`; non-empty KV file path     |
 
 Production requires an explicit non-default JWT secret of at least 32 bytes. Missing,
 empty or short production secrets stop startup before the database is opened. Invalid
@@ -597,9 +598,9 @@ invalid fields without printing their values.
 
 ```powershell
 deno task start:test
-# deno run -A --unstable-cron --env-file=.env.test src/main.ts (port 8001)
+# deno run -A --unstable-cron --unstable-kv --env-file=.env.test src/main.ts (port 8001)
 deno task start:prod
-# deno run -A --unstable-cron --env-file=.env.production src/main.ts
+# deno run -A --unstable-cron --unstable-kv --env-file=.env.production src/main.ts
 ```
 
 `.env.test` contains public test settings; automated tests still use temporary database
@@ -622,7 +623,7 @@ After closing that database client, `/readyz` returned HTTP 503 `{"ready":false}
 the default production secret exited with code 1 and created no database file.
 
 ```powershell
-deno test -A --env-file=.env.test tests/config_test.ts tests/readiness_test.ts
+deno test -A --unstable-kv --env-file=.env.test tests/config_test.ts tests/readiness_test.ts
 deno task demo:health
 ```
 
@@ -673,7 +674,7 @@ the id of your own task when repeating these commands locally. Swagger UI also p
 file picker for the multipart upload.
 
 ```powershell
-deno test -A --env-file=.env.test tests/attachments_test.ts
+deno test -A --unstable-kv --env-file=.env.test tests/attachments_test.ts
 deno task demo:attachments
 ```
 
@@ -725,7 +726,7 @@ reload the task list with GET `/api/tasks`. OpenAPI describes the handshake; Swa
 does not act as a WebSocket client.
 
 ```powershell
-deno test -A --env-file=.env.test tests/websocket_test.ts
+deno test -A --unstable-kv --env-file=.env.test tests/websocket_test.ts
 ```
 
 Six integration tests cover token failures, two-owner connections, isolation, successful
@@ -756,7 +757,7 @@ and files. File cleanup failures are logged without paths or raw error details. 
 uses an abort signal to stop when the server finishes.
 
 ```powershell
-deno test -A --env-file=.env.test tests/purge_test.ts
+deno test -A --unstable-kv --env-file=.env.test tests/purge_test.ts
 deno task demo:cron
 ```
 
@@ -794,7 +795,7 @@ errors release the queue and do not count as wrong credentials. Expired entries 
 cleaned up during later requests. OpenAPI documents 429 and `Retry-After`.
 
 ```powershell
-deno test -A --env-file=.env.test tests/login_rate_limit_test.ts
+deno test -A --unstable-kv --env-file=.env.test tests/login_rate_limit_test.ts
 deno task demo:rate-limit
 ```
 
@@ -823,6 +824,54 @@ This limit is local to one API process and resets on restart. Several servers do
 counters. It also does not stop attempts spread across many different emails; it is not a
 global or IP-based limit.
 
+## Bonus 16: A cache with Deno KV
+
+`main.ts` opens Deno KV once, passes one `TaskCache` to the app and cron job, and closes
+KV when the server finishes. Dev/start/test/check commands include `--unstable-kv`.
+`KV_PATH` defaults to `./.cache/tasks-cache.sqlite3`; `.cache/` is excluded from Git.
+
+GET `/api/tasks/:id` uses `["task", databaseUrl, userId, id]`. Both database and owner are
+included, so their entries cannot collide. A hit returns the stored active task; a miss
+runs the owner-filtered SQLite query and stores the row with `expireIn: 60_000`. Missing
+rows are not cached. JWT authentication still runs before the cache lookup.
+
+Entries also contain an expiry timestamp. Deno KV can physically delete TTL entries later
+than the requested time, so the app checks the deadline before using a value.
+[Deno KV documentation](https://docs.deno.com/api/deno/cloud/).
+
+PUT, DELETE, restore, attachment upload and cron purge invalidate the owner's entry after
+a successful write. An atomic revision check prevents a slow older read from refilling the
+cache after invalidation. Revision keys contain metadata, not task data. Cache instances
+do not reuse prior instances' rows. If KV fails, caching is disabled for that instance and
+requests continue against SQLite.
+
+```powershell
+deno test -A --unstable-kv --env-file=.env.test tests/task_cache_test.ts
+deno task demo:cache
+```
+
+Actual curl comparison using temporary SQLite and KV files:
+
+| Read                        | HTTP | Task SELECT queries |
+| --------------------------- | ---- | ------------------- |
+| First read / miss           | 200  | 1                   |
+| Second read / hit           | 200  | 0                   |
+| After PUT                   | 200  | 1                   |
+| Repeated updated read / hit | 200  | 0                   |
+| Another user                | 404  | 1                   |
+| At 60-second expiry         | 200  | 1                   |
+| After DELETE                | 404  | 1                   |
+| After restore               | 200  | 1                   |
+
+The demo advances a controlled clock by 60,000 ms rather than waiting a real minute.
+Counts include only Drizzle's task SELECT queries; KV operations and mutation queries are
+excluded. Full responses: [evidence/bonus16-cache.txt](evidence/bonus16-cache.txt).
+
+Eight tests cover hits, owner/database isolation, all invalidation paths, logical expiry,
+an in-flight read racing with invalidation, restart isolation and SQLite fallback. Other
+fixtures can omit the optional cache; these tests use a real isolated Deno KV store.
+Direct SQL edits outside the API bypass invalidation and become visible after expiry.
+
 ## Verification
 
-117 tests passed. Type checking, lint and formatting checks also passed.
+125 tests passed. Type checking, lint and formatting checks also passed.

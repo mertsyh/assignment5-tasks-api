@@ -8,6 +8,7 @@ import { type LogWriter, requestLogging } from "./logging.ts";
 import { getConfig } from "./config.ts";
 import { TaskSocketHub } from "./websocket.ts";
 import { LoginRateLimiter } from "./login-rate-limit.ts";
+import type { TaskCache } from "./task-cache.ts";
 import {
   AttachmentStore,
   type AttachmentType,
@@ -36,6 +37,7 @@ export function createApp(
   uploadDirectory = getConfig().uploadDir,
   sockets = new TaskSocketHub(),
   loginLimiter = new LoginRateLimiter(),
+  taskCache?: TaskCache,
 ) {
   const attachments = new AttachmentStore(uploadDirectory);
   const app = new OpenAPIHono<Env>({
@@ -183,6 +185,7 @@ export function createApp(
       }, 404);
     }
     // The new attachment is already committed. Old-file cleanup must not undo success.
+    await taskCache?.invalidate(result.task.userId, result.task.id);
     if (result.previous) await attachments.remove(result.previous).catch(() => {});
     sockets.publish(result.task.userId, "updated", result.task);
     return c.json(result.task, 200);
@@ -322,10 +325,14 @@ export function createApp(
   });
   app.openapi(routes.readTask, async (c) => {
     const data = c.req.valid("param");
-
-    const [task] = await database.db.select()
-      .from(tasks)
-      .where(activeOwnTask(data.id, c.get("userId")));
+    const userId = c.get("userId");
+    const load = async () => {
+      const [row] = await database.db.select().from(tasks).where(
+        activeOwnTask(data.id, userId),
+      );
+      return row;
+    };
+    const task = taskCache ? await taskCache.get(userId, data.id, load) : await load();
 
     if (!task) {
       return c.json({
@@ -360,6 +367,7 @@ export function createApp(
       }, 404);
     }
 
+    await taskCache?.invalidate(task.userId, task.id);
     sockets.publish(task.userId, "updated", task);
     return c.json(task, 200);
   });
@@ -379,6 +387,7 @@ export function createApp(
       }, 404);
     }
 
+    await taskCache?.invalidate(deleted.userId, deleted.id);
     sockets.publish(deleted.userId, "deleted", deleted);
     return c.json({ ok: true }, 200);
   });
@@ -403,6 +412,7 @@ export function createApp(
       }, 404);
     }
 
+    await taskCache?.invalidate(restored.userId, restored.id);
     sockets.publish(restored.userId, "restored", restored);
     return c.json(restored, 200);
   });

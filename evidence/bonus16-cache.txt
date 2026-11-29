@@ -1,0 +1,29 @@
+Bonus 16: Deno KV cache (real curl, temporary SQLite and KV files)
+Key includes database and owner: ["task", "proof-database", 1, 1]
+Counts are task SELECT queries logged by Drizzle; KV operations and mutation queries are excluded.
+
+First read / miss: HTTP 200; task SELECT queries: 1
+{"id":1,"userId":1,"title":"Original cache title","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
+
+Second read / hit: HTTP 200; task SELECT queries: 0
+{"id":1,"userId":1,"title":"Original cache title","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
+
+Read after PUT: HTTP 200; task SELECT queries: 1
+{"id":1,"userId":1,"title":"Updated cache title","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
+
+Repeated updated read / hit: HTTP 200; task SELECT queries: 0
+{"id":1,"userId":1,"title":"Updated cache title","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
+
+Another user cannot use the owner's cached row: HTTP 404; task SELECT queries: 1
+{"error":"task not found","issues":[],"requestId":"6884f2a3-95e7-4570-817c-b5de26f21684"}
+
+Advanced controlled cache clock by 60,000 ms; no real-minute wait.
+
+Read at expiry: HTTP 200; task SELECT queries: 1
+{"id":1,"userId":1,"title":"Title after expiry","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
+
+Read after DELETE: HTTP 404; task SELECT queries: 1
+{"error":"task not found","issues":[],"requestId":"908570ef-02f6-43e4-ba5e-ccf76faf5db6"}
+
+Read after restore: HTTP 200; task SELECT queries: 1
+{"id":1,"userId":1,"title":"Title after expiry","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795965736}
