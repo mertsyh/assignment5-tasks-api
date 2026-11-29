@@ -1,5 +1,6 @@
 // Mehmet Mert Seyhan, 2300007247
 import { createRoute, z } from "@hono/zod-openapi";
+import { MAX_ATTACHMENT_BYTES } from "./attachments.ts";
 
 const Credentials = z.object({
   email: z.email().openapi({ example: "demo1@example.com" }),
@@ -49,6 +50,7 @@ const Task = z.object({
   courseCode: z.string().nullable(),
   dueDate: z.iso.date().nullable(),
   deletedAt: z.number().int().nullable(),
+  attachment: z.string().nullable(),
   status: Status,
   priority: Priority,
   createdAt: z.number().int(),
@@ -71,6 +73,67 @@ const serverError = { 500: json(TracedErrorResponse, "Internal server error") };
 const security = [{ Bearer: [] }];
 
 export const routes = {
+  uploadAttachment: createRoute({
+    method: "post",
+    path: "/api/tasks/{id}/attachment",
+    tags: ["Attachments"],
+    security,
+    request: {
+      params: TaskId,
+      // Binary form validation runs in the handler after the ownership check.
+      body: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: {
+              type: "object",
+              required: ["file"],
+              properties: {
+                file: {
+                  type: "string",
+                  format: "binary",
+                  description: `PNG or JPEG, at most ${MAX_ATTACHMENT_BYTES} bytes`,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    responses: {
+      200: json(
+        Task,
+        "Attachment saved; task returned with its generated attachment name",
+      ),
+      ...badRequest,
+      ...unauthorized,
+      ...notFound,
+      413: json(ErrorResponse, "File exceeds 1,000,000 bytes"),
+      415: json(ErrorResponse, "Only image/png and image/jpeg are allowed"),
+      ...serverError,
+    },
+  }),
+  downloadAttachment: createRoute({
+    method: "get",
+    path: "/api/tasks/{id}/attachment",
+    tags: ["Attachments"],
+    security,
+    request: { params: TaskId },
+    responses: {
+      200: {
+        description: "Attachment bytes for the owner of an active task",
+        headers: requestIdHeaders,
+        content: {
+          "image/png": { schema: { type: "string", format: "binary" } },
+          "image/jpeg": { schema: { type: "string", format: "binary" } },
+        },
+      },
+      ...badRequest,
+      ...unauthorized,
+      404: json(TracedErrorResponse, "Task or attachment not found"),
+      ...serverError,
+    },
+  }),
   healthz: createRoute({
     method: "get",
     path: "/healthz",

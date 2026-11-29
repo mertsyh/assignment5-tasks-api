@@ -16,6 +16,7 @@ Deno.test("configuration validates defaults and converts explicit environment va
       APP_ENV: "test",
       JWT_SECRET: "test-secret",
       ADMIN_EMAIL: "admin@example.com",
+      UPLOAD_DIR: "./custom-uploads",
     }),
     {
       port: 8080,
@@ -23,6 +24,7 @@ Deno.test("configuration validates defaults and converts explicit environment va
       appEnv: "test",
       jwtSecret: "test-secret",
       adminEmail: "admin@example.com",
+      uploadDir: "./custom-uploads",
     },
   );
 });
@@ -39,6 +41,8 @@ Deno.test("configuration rejects bad ports, database URLs, environments and empt
     { DATABASE_URL: "file:./bad\ndb" },
     { APP_ENV: "prod" },
     { JWT_SECRET: " " },
+    { UPLOAD_DIR: "" },
+    { UPLOAD_DIR: "bad\0directory" },
     { ADMIN_EMAIL: "invalid" },
   ];
   for (const environment of invalid) {

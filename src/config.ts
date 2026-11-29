@@ -10,6 +10,11 @@ const ConfigSchema = z.object({
     .default("dev-secret"),
   APP_ENV: z.enum(["development", "test", "production"]).default("development"),
   ADMIN_EMAIL: z.email().optional(),
+  UPLOAD_DIR: z.string().trim().min(1).regex(
+    /^[^\r\n\0]+$/,
+    "must not contain control characters",
+  )
+    .default("./uploads"),
 }).superRefine((config, context) => {
   if (
     config.APP_ENV === "production" &&
@@ -42,6 +47,7 @@ export function parseConfig(environment: Record<string, string | undefined>) {
     jwtSecret: values.JWT_SECRET,
     appEnv: values.APP_ENV,
     adminEmail: values.ADMIN_EMAIL,
+    uploadDir: values.UPLOAD_DIR,
   });
 }
 
@@ -56,5 +62,6 @@ export function getConfig(): Config {
     JWT_SECRET: Deno.env.get("JWT_SECRET"),
     APP_ENV: Deno.env.get("APP_ENV"),
     ADMIN_EMAIL: Deno.env.get("ADMIN_EMAIL"),
+    UPLOAD_DIR: Deno.env.get("UPLOAD_DIR"),
   });
 }

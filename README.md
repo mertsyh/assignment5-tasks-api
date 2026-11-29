@@ -96,7 +96,7 @@ curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --da
 
 ```text
 HTTP 200
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NjAxMTEsImV4cCI6MTc5NTk2MzcxMSwianRpIjoiMjAwYTk0YjMtMWMyYi00OTZiLThlNDItMjBkMzU0YjU1MGNiIn0.4_APe_V3YuOE6pcHgGzP6aMBURgSY8MLa9EMS1_9IsU"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NjE5MDAsImV4cCI6MTc5NTk2NTUwMCwianRpIjoiZDc3ZTA2MzgtMDFmOC00NWJkLTg0ZmUtYzU0ZDNkYTE2NDFkIn0._j9LgKoB5og6Cvy8jlJwpKdhuQup4aAaMfAbqemLyd4"}
 ```
 
 Use the returned token as `$TOKEN` in the following requests.
@@ -109,7 +109,7 @@ curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "con
 
 ```text
 HTTP 201
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}
 ```
 
 ### List tasks with pagination and a filter
@@ -120,7 +120,7 @@ curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Auth
 
 ```text
 HTTP 200
-{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}],"page":1,"limit":2,"total":1}
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}],"page":1,"limit":2,"total":1}
 ```
 
 ### Read one task
@@ -131,7 +131,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795960111}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"in-progress","priority":"high","createdAt":1795961900}
 ```
 
 ### Update a task
@@ -142,7 +142,7 @@ curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "co
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795960111}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"done","priority":"high","createdAt":1795961900}
 ```
 
 ### Task summary
@@ -175,7 +175,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 404
-{"error":"task not found","issues":[],"requestId":"96ffa668-fcc6-4f5f-8b36-3c81d16dcb9b"}
+{"error":"task not found","issues":[],"requestId":"3dde4be0-3e9a-458f-96fa-8eebfc0bac01"}
 ```
 
 ### Restore a task
@@ -186,7 +186,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKE
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795960111}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"attachment":null,"status":"done","priority":"high","createdAt":1795961900}
 ```
 
 ## My own log (R8)
@@ -588,6 +588,7 @@ it instead of reading environment variables independently.
 | `APP_ENV`      | `development`; accepts `development`, `test`, `production` |
 | `JWT_SECRET`   | `dev-secret` for development; non-empty                    |
 | `ADMIN_EMAIL`  | Optional; valid email when supplied                        |
+| `UPLOAD_DIR`   | `./uploads`; non-empty path without control characters     |
 
 Production requires an explicit non-default JWT secret of at least 32 bytes. Missing,
 empty or short production secrets stop startup before the database is opened. Invalid
@@ -629,6 +630,58 @@ Full HTTP and startup output: [evidence/bonus11-health.txt](evidence/bonus11-hea
 Tests also verify a fresh readiness query each time and request ids on failure responses.
 JWT production-secret coverage now lives in `tests/config_test.ts`.
 
+## Bonus 12: File upload
+
+`0005_add_task_attachment.sql` adds nullable `tasks.attachment`. POST
+`/api/tasks/:id/attachment` reads multipart form data with `c.req.parseBody()` and
+requires a `file` field. A missing or non-file value returns 400; more than 1,000,000
+bytes returns 413; a declared MIME type other than `image/png` or `image/jpeg` returns
+415. Successful uploads return the updated task with HTTP 200.
+
+Files are stored under `UPLOAD_DIR` (default `./uploads`) using a UUID and an extension
+chosen from the allowed MIME type. The original filename is never used. The uploads folder
+is excluded from Git. Stored names are checked before filesystem access.
+
+GET `/api/tasks/:id/attachment` returns the bytes with `image/png` or `image/jpeg`,
+`X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. Both routes require an
+active task owned by the caller, including for admins. Missing tasks, attachments or
+stored files return 404 with a request id.
+
+Uploading again replaces the attachment. Database updates use a transaction; a failed
+update removes the new file and preserves the old attachment. Old-file cleanup follows
+successful replacement. PUT keeps the attachment. Soft delete hides it, and restoring the
+task makes it available again.
+
+Actual curl recording from a temporary database and upload directory:
+
+```powershell
+curl.exe -sS -X POST "$BASE/api/tasks/1/attachment" -H "Authorization: Bearer $TOKEN" -F "file=@evidence/attachments/sample.png;type=image/png"
+```
+
+```text
+HTTP 200
+{"id":1,"userId":1,"title":"Upload proof","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":"a43d9784-33f7-4372-8472-f6a75dff1c5c.png","status":"todo","priority":"medium","createdAt":1795961899}
+```
+
+```powershell
+curl.exe -sS "$BASE/api/tasks/1/attachment" -H "Authorization: Bearer $TOKEN" -o downloaded-attachment.png
+```
+
+The download returned HTTP 200, `content-type: image/png`, and 68 bytes identical to the
+input. SHA-256: `7e31c59443e538792ec8cc6f51b49cf660c73c9cc3421cd6dbbbc9ea8b29a589`. Use
+the id of your own task when repeating these commands locally. Swagger UI also provides a
+file picker for the multipart upload.
+
+```powershell
+deno test -A --env-file=.env.test tests/attachments_test.ts
+deno task demo:attachments
+```
+
+Full output: [evidence/bonus12-attachments.txt](evidence/bonus12-attachments.txt). Eleven
+tests cover PNG/JPEG round trips, size boundaries, 400/413/415, authentication, ownership,
+replacement, missing files, rollback cleanup, storage failure, unsafe stored paths and
+delete/restore. Local migration preserved all existing records.
+
 ## Verification
 
-87 tests passed. Type checking, lint and formatting checks also passed.
+98 tests passed. Type checking, lint and formatting checks also passed.

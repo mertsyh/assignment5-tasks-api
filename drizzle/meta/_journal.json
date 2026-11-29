@@ -36,6 +36,13 @@
       "when": 1795959628166,
       "tag": "0004_add_user_role",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795961740634,
+      "tag": "0005_add_task_attachment",
+      "breakpoints": true
     }
   ]
 }

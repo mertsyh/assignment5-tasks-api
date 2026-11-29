@@ -7,6 +7,12 @@ import { requestIdHeaders, routes } from "./openapi.ts";
 import { type LogWriter, requestLogging } from "./logging.ts";
 import { getConfig } from "./config.ts";
 import {
+  AttachmentStore,
+  type AttachmentType,
+  attachmentTypes,
+  MAX_ATTACHMENT_BYTES,
+} from "./attachments.ts";
+import {
   checkPassword,
   hashPassword,
   requireAuth,
@@ -24,7 +30,9 @@ export function createApp(
   database: Db,
   jwtSecret = getConfig().jwtSecret,
   writeLog?: LogWriter,
+  uploadDirectory = getConfig().uploadDir,
 ) {
+  const attachments = new AttachmentStore(uploadDirectory);
   const app = new OpenAPIHono<Env>({
     defaultHook: (result, c) => {
       if (!result.success) {
@@ -99,6 +107,84 @@ export function createApp(
 
   app.openapi(routes.summary, async (c) => {
     return c.json(await getTaskSummary(database, c.get("userId")), 200);
+  });
+
+  app.openapi(routes.uploadAttachment, async (c) => {
+    const { id } = c.req.valid("param");
+    const own = activeOwnTask(id, c.get("userId"));
+    const [existing] = await database.db.select({ id: tasks.id }).from(tasks).where(own);
+    if (!existing) {
+      return c.json({
+        error: "task not found",
+        issues: [],
+        requestId: c.get("requestId"),
+      }, 404);
+    }
+    const form = await c.req.parseBody().catch(() => ({}));
+    const file = (form as Record<string, unknown>).file;
+    if (!(file instanceof File)) {
+      return c.json({ error: "file required", issues: [] }, 400);
+    }
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      return c.json({ error: "too large", issues: [] }, 413);
+    }
+    if (!attachmentTypes.includes(file.type as AttachmentType)) {
+      return c.json({ error: "type not allowed", issues: [] }, 415);
+    }
+    const name = await attachments.save(file, file.type as AttachmentType);
+    let result;
+    try {
+      result = await database.db.transaction(async (tx) => {
+        const [current] = await tx.select({ attachment: tasks.attachment }).from(tasks)
+          .where(own);
+        if (!current) return null;
+        const [task] = await tx.update(tasks).set({ attachment: name }).where(own)
+          .returning();
+        return { task, previous: current.attachment };
+      });
+    } catch (error) {
+      await attachments.remove(name);
+      throw error;
+    }
+    if (!result) {
+      await attachments.remove(name);
+      return c.json({
+        error: "task not found",
+        issues: [],
+        requestId: c.get("requestId"),
+      }, 404);
+    }
+    // The new attachment is already committed. Old-file cleanup must not undo success.
+    if (result.previous) await attachments.remove(result.previous).catch(() => {});
+    return c.json(result.task, 200);
+  });
+
+  app.openapi(routes.downloadAttachment, async (c) => {
+    const { id } = c.req.valid("param");
+    const [task] = await database.db.select({ attachment: tasks.attachment }).from(tasks)
+      .where(activeOwnTask(id, c.get("userId")));
+    if (!task?.attachment) {
+      return c.json({
+        error: "attachment not found",
+        issues: [],
+        requestId: c.get("requestId"),
+      }, 404);
+    }
+    try {
+      const { bytes, type } = await attachments.read(task.attachment);
+      return c.body(bytes, 200, {
+        "content-type": type,
+        "x-content-type-options": "nosniff",
+        "cache-control": "no-store",
+      });
+    } catch (error) {
+      if (!(error instanceof Deno.errors.NotFound)) throw error;
+      return c.json({
+        error: "attachment not found",
+        issues: [],
+        requestId: c.get("requestId"),
+      }, 404);
+    }
   });
 
   app.openapi(routes.adminUsers, async (c) => {

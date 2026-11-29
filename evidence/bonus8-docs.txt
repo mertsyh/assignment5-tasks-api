@@ -7,6 +7,7 @@ GET /health
 GET /healthz
 GET /readyz
 GET /api/me/summary
+POST, GET /api/tasks/{id}/attachment
 GET /api/admin/users
 POST /auth/register
 POST /auth/login
@@ -16,8 +17,8 @@ POST /api/tasks/{id}/restore
 Bearer scheme: {"type":"http","scheme":"bearer","bearerFormat":"JWT"}
 POST /auth/register -> 201; {"id":1,"email":"docs-proof@example.com"}
 POST /auth/login -> 200; JWT received (omitted from report)
-POST /api/tasks with Bearer -> 201; {"id":2,"userId":1,"title":"Review SQL notes","courseCode":null,"dueDate":null,"deletedAt":null,"status":"todo","priority":"medium","createdAt":1795960983}
+POST /api/tasks with Bearer -> 201; {"id":2,"userId":1,"title":"Review SQL notes","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"status":"todo","priority":"medium","createdAt":1795961901}
 POST /api/tasks with empty title -> 400; {"error":"validation failed","issues":[{"origin":"string","code":"too_small","minimum":1,"inclusive":true,"path":["title"],"message":"Too small: expected string to have >=1 characters"}]}
 GET /api/tasks without Bearer -> 401; {"error":"unauthorized","issues":[]}
-GET /api/tasks/9999 -> 404; {"error":"task not found","issues":[],"requestId":"68ef99d7-57c9-4779-93b4-567c8cba8513"}
+GET /api/tasks/9999 -> 404; {"error":"task not found","issues":[],"requestId":"c8639c14-4856-48af-a486-985f899dc1fa"}
 HTTP endpoints verified; no screen control or browser rendering used.
