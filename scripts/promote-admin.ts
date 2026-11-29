@@ -9,10 +9,11 @@ import { getConfig } from "../src/config.ts";
 export async function promoteAdmin(
   email: string | undefined,
   databaseUrl = getConfig().databaseUrl,
+  authToken = getConfig().databaseAuthToken,
 ) {
   const parsed = z.email().safeParse(email);
   if (!parsed.success) throw new Error("ADMIN_EMAIL must be a valid registered email.");
-  const database = createDb(databaseUrl);
+  const database = createDb(databaseUrl, false, authToken);
   try {
     await migrate(database);
     const [user] = await database.db.update(users).set({ role: "admin" })

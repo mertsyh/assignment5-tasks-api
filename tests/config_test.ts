@@ -21,6 +21,7 @@ Deno.test("configuration validates defaults and converts explicit environment va
     {
       port: 8080,
       databaseUrl: "file:./demo.db",
+      databaseAuthToken: undefined,
       appEnv: "test",
       jwtSecret: "test-secret",
       adminEmail: "admin@example.com",
@@ -28,6 +29,48 @@ Deno.test("configuration validates defaults and converts explicit environment va
       kvPath: "./.cache/tasks-cache.sqlite3",
     },
   );
+});
+
+Deno.test("remote libSQL configuration requires a token and keeps local defaults", () => {
+  const config = parseConfig({
+    DATABASE_URL: "libsql://assignment5-example.turso.io",
+    DATABASE_AUTH_TOKEN: "test-remote-token",
+  });
+  assertEquals(config.databaseUrl, "libsql://assignment5-example.turso.io");
+  assertEquals(config.databaseAuthToken, "test-remote-token");
+  assertEquals(parseConfig({ DATABASE_AUTH_TOKEN: "" }).databaseAuthToken, undefined);
+  for (const DATABASE_AUTH_TOKEN of [undefined, "", " "]) {
+    assertThrows(
+      () =>
+        parseConfig({
+          DATABASE_URL: "libsql://assignment5-example.turso.io",
+          DATABASE_AUTH_TOKEN,
+        }),
+      Error,
+      "DATABASE_AUTH_TOKEN",
+    );
+  }
+});
+
+Deno.test("remote database URL rejects embedded secrets and reports fields safely", () => {
+  for (
+    const DATABASE_URL of [
+      "libsql://",
+      "libsql://user:private-value@example.turso.io",
+      "libsql://example.turso.io?authToken=private-value",
+      "libsql://example.turso.io/#private-value",
+      "libsql://example.turso.io/path",
+      "libsql://example.turso.io\nmalformed",
+    ]
+  ) {
+    const error = assertThrows(
+      () => parseConfig({ DATABASE_URL, DATABASE_AUTH_TOKEN: "private-token" }),
+      Error,
+      "DATABASE_URL",
+    );
+    assert(!error.message.includes("private-value"));
+    assert(!error.message.includes("private-token"));
+  }
 });
 
 Deno.test("configuration rejects bad ports, database URLs, environments and empty secrets", () => {

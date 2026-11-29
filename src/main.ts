@@ -10,7 +10,7 @@ import { dirname } from "node:path";
 
 try {
   const config = getConfig();
-  const database = createDb(config.databaseUrl);
+  const database = createDb(config.databaseUrl, false, config.databaseAuthToken);
   const cronController = new AbortController();
   const sockets = new TaskSocketHub();
   let kv: Deno.Kv | undefined;

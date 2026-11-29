@@ -26,7 +26,8 @@
     "demo:cron": "deno run -A --unstable-cron scripts/capture-cron.ts",
     "demo:rate-limit": "deno run -A scripts/capture-rate-limit.ts",
     "demo:cache": "deno run -A --unstable-kv scripts/capture-cache.ts",
-    "demo:docker": "deno run -A scripts/capture-docker.ts"
+    "demo:docker": "deno run -A scripts/capture-docker.ts",
+    "demo:deploy": "deno run -A scripts/capture-deploy.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",

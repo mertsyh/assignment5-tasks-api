@@ -11,8 +11,12 @@ export type Db = ReturnType<typeof createDb>;
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 
 /** Open a database. Tests pass "file::memory:" or a temporary file. */
-export function createDb(url: string, logger: boolean | Logger = false) {
-  const client = createClient({ url });
+export function createDb(
+  url: string,
+  logger: boolean | Logger = false,
+  authToken?: string,
+) {
+  const client = createClient({ url, authToken });
   const db = drizzle(client, { schema, logger });
   return { db, client };
 }

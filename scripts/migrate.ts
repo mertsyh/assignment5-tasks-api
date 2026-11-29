@@ -2,7 +2,8 @@
 import { createDb, migrate } from "../src/db.ts";
 import { getConfig } from "../src/config.ts";
 
-const database = createDb(getConfig().databaseUrl);
+const config = getConfig();
+const database = createDb(config.databaseUrl, false, config.databaseAuthToken);
 
 try {
   await migrate(database);

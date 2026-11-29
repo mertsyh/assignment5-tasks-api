@@ -581,15 +581,16 @@ public and documented in OpenAPI; `/health` remains available.
 returns one frozen configuration object. The server, JWT helpers and operator scripts use
 it instead of reading environment variables independently.
 
-| Setting        | Default / validation                                       |
-| -------------- | ---------------------------------------------------------- |
-| `PORT`         | 8000; integer from 1 to 65535                              |
-| `DATABASE_URL` | `file:./tasks.db`; non-empty SQLite `file:` URL            |
-| `APP_ENV`      | `development`; accepts `development`, `test`, `production` |
-| `JWT_SECRET`   | `dev-secret` for development; non-empty                    |
-| `ADMIN_EMAIL`  | Optional; valid email when supplied                        |
-| `UPLOAD_DIR`   | `./uploads`; non-empty path without control characters     |
-| `KV_PATH`      | `./.cache/tasks-cache.sqlite3`; non-empty KV file path     |
+| Setting               | Default / validation                                             |
+| --------------------- | ---------------------------------------------------------------- |
+| `PORT`                | 8000; integer from 1 to 65535                                    |
+| `DATABASE_URL`        | `file:./tasks.db`; SQLite `file:` URL or remote `libsql://` host |
+| `DATABASE_AUTH_TOKEN` | Required for a remote libSQL database; omitted locally           |
+| `APP_ENV`             | `development`; accepts `development`, `test`, `production`       |
+| `JWT_SECRET`          | `dev-secret` for development; non-empty                          |
+| `ADMIN_EMAIL`         | Optional; valid email when supplied                              |
+| `UPLOAD_DIR`          | `./uploads`; non-empty path without control characters           |
+| `KV_PATH`             | `./.cache/tasks-cache.sqlite3`; non-empty KV file path           |
 
 Production requires an explicit non-default JWT secret of at least 32 bytes. Missing,
 empty or short production secrets stop startup before the database is opened. Invalid
@@ -951,16 +952,16 @@ The demo removed its two containers and temporary volume after the successful pr
 
 Runtime permissions:
 
-| Flag                                       | Purpose                                                                 |
-| ------------------------------------------ | ----------------------------------------------------------------------- |
-| `--allow-net=0.0.0.0:8000`                 | Listen for API and WebSocket connections on the container port.         |
-| `--allow-read`                             | Read migrations, modules and native module platform detection files.    |
-| `--allow-write=/data`                      | Write SQLite, attachments and the KV database in the volume.            |
-| `--allow-env`                              | Read application configuration and native package environment settings. |
-| `--allow-ffi=/deno-dir`                    | Load the cached native libSQL module.                                   |
-| `--allow-sys`                              | Allow system information used by native package detection.              |
-| `--unstable-cron`, `--unstable-kv`         | Enable the scheduled purge and Deno KV cache.                           |
-| `--cached-only`, `--frozen`, `--no-prompt` | Use cached locked dependencies and fail instead of prompting.           |
+| Flag                                       | Purpose                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------ |
+| `--allow-net`                              | Listen for API/WebSocket connections and connect to the remote database. |
+| `--allow-read`                             | Read migrations, modules and native module platform detection files.     |
+| `--allow-write=/data`                      | Write SQLite, attachments and the KV database in the volume.             |
+| `--allow-env`                              | Read application configuration and native package environment settings.  |
+| `--allow-ffi=/deno-dir`                    | Load the cached native libSQL module.                                    |
+| `--allow-sys`                              | Allow system information used by native package detection.               |
+| `--unstable-cron`, `--unstable-kv`         | Enable the scheduled purge and Deno KV cache.                            |
+| `--cached-only`, `--frozen`, `--no-prompt` | Use cached locked dependencies and fail instead of prompting.            |
 
 No subprocess permission is granted to the API. File permissions also apply to the
 non-root Linux user. Dependency layer ordering and copying the cache into the runtime
@@ -1011,6 +1012,58 @@ conclusion for that commit. This records the full green, red and green sequence.
 [evidence/bonus18-hosted-ci.txt](evidence/bonus18-hosted-ci.txt).
 
 Commit and push steps are performed by the repository owner.
+
+## Bonus 19: Deploy
+
+Deployment preparation uses the instructor-accepted Docker alternative on Render. Status:
+local configuration and deployment files are prepared; the public service and remote
+database have not been created or verified yet. No live URL is claimed.
+
+`render.yaml` defines a Free Docker web service on `main`, with `/readyz` as its health
+check and automatic deploys after CI passes. It sets port 8000, generates the production
+JWT secret, and prompts for `DATABASE_URL` and `DATABASE_AUTH_TOKEN`. The database URL
+must be `libsql://YOUR-DATABASE.turso.io`. The token is supplied separately to
+`createClient({ url, authToken })`; it must not be committed or pasted into this README.
+Local development still defaults to file-based SQLite. Existing migrations run at startup
+for both local and remote databases.
+
+The same Docker image is used locally and on Render. Its network permission now allows
+outbound connections to the remote database as well as incoming API requests. The original
+Bonus 17 image measurements above record the earlier local-only image.
+
+Setup steps after the repository owner commits and pushes these changes:
+
+1. Sign in to Turso, choose the Free plan and create a libSQL database for this project.
+   Copy its `libsql://` URL and generate a database auth token.
+2. Sign in to Render and create a Blueprint from this GitHub repository's `main` branch,
+   using `render.yaml`. Check that the web service plan is Free.
+3. Enter the database URL and token in the Blueprint's environment prompts. Render
+   generates `JWT_SECRET`; do not replace it with the development secret.
+4. Wait for the service to become live, then copy its public HTTPS URL.
+5. Run the following command with that URL:
+
+   ```powershell
+   deno task demo:deploy https://YOUR-APP.onrender.com
+   ```
+
+The demo uses real curl to check `/health` and `/readyz`, register a new random demo
+account (201), reject the duplicate (409), log in (200) and read its tasks with the JWT
+(200). It creates one demo account per run. Its generated password and JWT are not
+printed. Only a successful run writes `evidence/bonus19-deploy.txt`. Add the real public
+URL and copied output here after deployment; example URLs are not evidence.
+
+Render's Free service loses local files on restart, redeploy or idle shutdown. User and
+task rows will live in Turso, but uploaded image bytes in `/data/uploads` will not be
+persistent on this Free deployment. The database's attachment names can remain after the
+files are lost, and those downloads then return 404. Deno KV is only a cache and can
+safely start empty. Cron cleanup runs only while the API process is active; the Free
+service can sleep after 15 idle minutes and is not an always-on scheduler. The local
+Docker named-volume setup from Bonus 17 retains its files.
+
+Sources: [Render Docker](https://render.com/docs/docker),
+[Blueprint reference](https://render.com/docs/blueprint-spec),
+[Free service limitations](https://render.com/docs/free),
+[Turso libSQL client reference](https://docs.turso.tech/sdk/ts/reference).
 
 ## Bonus 20: Git repository
 
@@ -1064,4 +1117,4 @@ to isolate this verification; it is not a project test dependency. See
 
 ## Verification
 
-126 tests passed. Type checking, lint and formatting checks also passed.
+128 tests passed. Type checking, lint and formatting checks also passed.

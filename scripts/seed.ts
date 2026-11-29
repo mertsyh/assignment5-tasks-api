@@ -11,13 +11,14 @@ export const demoPassword = "DemoStudy123!";
 export async function seed(
   databaseUrl = getConfig().databaseUrl,
   appEnv: string = getConfig().appEnv,
+  authToken = getConfig().databaseAuthToken,
 ) {
   // Check before opening the database or applying any migrations.
   if (appEnv?.trim().toLowerCase() === "production") {
     throw new Error("Seed refused: APP_ENV is production.");
   }
 
-  const database = createDb(databaseUrl);
+  const database = createDb(databaseUrl, false, authToken);
   try {
     await migrate(database);
     const passwordHashes = await Promise.all(

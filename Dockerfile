@@ -24,4 +24,4 @@ RUN mkdir -p /data/uploads /data/cache && chown -R deno:deno /data
 USER deno
 EXPOSE 8000
 VOLUME ["/data"]
-CMD ["run", "--cached-only", "--frozen", "--no-prompt", "--unstable-cron", "--unstable-kv", "--allow-net=0.0.0.0:8000", "--allow-read", "--allow-write=/data", "--allow-env", "--allow-ffi=/deno-dir", "--allow-sys", "src/main.ts"]
+CMD ["run", "--cached-only", "--frozen", "--no-prompt", "--unstable-cron", "--unstable-kv", "--allow-net", "--allow-read", "--allow-write=/data", "--allow-env", "--allow-ffi=/deno-dir", "--allow-sys", "src/main.ts"]

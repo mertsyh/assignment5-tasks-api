@@ -1,11 +1,27 @@
 // Mehmet Mert Seyhan, 2300007247
 import { z } from "zod";
 
+function isDatabaseUrl(value: string): boolean {
+  if (value.startsWith("file:")) return value.length > 5;
+  try {
+    const url = new URL(value);
+    return url.protocol === "libsql:" && url.hostname.length > 0 &&
+      !url.username && !url.password && !url.search && !url.hash &&
+      (url.pathname === "" || url.pathname === "/");
+  } catch {
+    return false;
+  }
+}
+
 const ConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
-  DATABASE_URL: z.string().trim().regex(/^file:.+$/, "must be a file: SQLite URL")
+  DATABASE_URL: z.string().trim().refine(
+    isDatabaseUrl,
+    "must be a file: SQLite URL or a libsql:// host without credentials or query parameters",
+  )
     .refine((value) => !/[\r\n\0]/.test(value), "must not contain control characters")
     .default("file:./tasks.db"),
+  DATABASE_AUTH_TOKEN: z.string().trim().optional(),
   JWT_SECRET: z.string().refine((value) => value.trim().length > 0, "must not be empty")
     .default("dev-secret"),
   APP_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -21,6 +37,13 @@ const ConfigSchema = z.object({
   )
     .default("./uploads"),
 }).superRefine((config, context) => {
+  if (config.DATABASE_URL.startsWith("libsql:") && !config.DATABASE_AUTH_TOKEN) {
+    context.addIssue({
+      code: "custom",
+      path: ["DATABASE_AUTH_TOKEN"],
+      message: "is required for a remote libSQL database",
+    });
+  }
   if (
     config.APP_ENV === "production" &&
     (config.JWT_SECRET === "dev-secret" ||
@@ -49,6 +72,7 @@ export function parseConfig(environment: Record<string, string | undefined>) {
   return Object.freeze({
     port: values.PORT,
     databaseUrl: values.DATABASE_URL,
+    databaseAuthToken: values.DATABASE_AUTH_TOKEN || undefined,
     jwtSecret: values.JWT_SECRET,
     appEnv: values.APP_ENV,
     adminEmail: values.ADMIN_EMAIL,
@@ -65,6 +89,7 @@ export function getConfig(): Config {
   return cached ??= parseConfig({
     PORT: Deno.env.get("PORT"),
     DATABASE_URL: Deno.env.get("DATABASE_URL"),
+    DATABASE_AUTH_TOKEN: Deno.env.get("DATABASE_AUTH_TOKEN"),
     JWT_SECRET: Deno.env.get("JWT_SECRET"),
     APP_ENV: Deno.env.get("APP_ENV"),
     ADMIN_EMAIL: Deno.env.get("ADMIN_EMAIL"),

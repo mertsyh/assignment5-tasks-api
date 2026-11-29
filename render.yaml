@@ -1,0 +1,27 @@
+# Mehmet Mert Seyhan, 2300007247
+services:
+  - type: web
+    name: assignment5-tasks-api
+    runtime: docker
+    plan: free
+    branch: main
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /readyz
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: KV_PATH
+        value: /data/cache/tasks-cache.sqlite3
