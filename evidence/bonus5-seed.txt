@@ -1,0 +1,11 @@
+Bonus 5: Seed data (isolated temporary databases)
+First run: deno task seed
+Task seed deno run -A scripts/seed.ts
+Seed complete: 2 users created, 20 tasks created.
+Second run: deno task seed
+Task seed deno run -A scripts/seed.ts
+Seed complete: 0 users created, 0 tasks created.
+Production run: APP_ENV=production deno task seed
+Task seed deno run -A scripts/seed.ts
+Seed refused: APP_ENV is production.
+Exit code: 1; database file was not created.

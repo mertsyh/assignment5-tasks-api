@@ -12,7 +12,8 @@
     "db:migrate": "deno run -A scripts/migrate.ts",
     "demo:summary": "deno run -A scripts/compare-summary.ts",
     "demo:api": "deno run -A scripts/capture-api.ts",
-    "demo:indexes": "deno run -A scripts/compare-indexes.ts"
+    "demo:indexes": "deno run -A scripts/compare-indexes.ts",
+    "seed": "deno run -A scripts/seed.ts"
   },
   "imports": {
     "hono": "npm:hono@^4",

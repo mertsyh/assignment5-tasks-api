@@ -383,6 +383,38 @@ pagination without requiring a particular speedup.
 Full SQL, parameters, timings, raw samples and result hashes:
 [evidence/bonus4-indexes.txt](evidence/bonus4-indexes.txt).
 
+## Bonus 5: Seed data
+
+```powershell
+deno task seed
+```
+
+`scripts/seed.ts` uses the same `DATABASE_URL` as the app (default `file:./tasks.db`) and
+applies pending migrations. A fresh database gets two demo users and ten tasks per user,
+with different statuses, priorities and optional course metadata. Passwords use the app's
+bcrypt helper. User and task inserts run in one transaction.
+
+Log in through the UI or POST `/auth/login` using either `demo1@example.com` or
+`demo2@example.com`, with password `DemoStudy123!`.
+
+Existing users are kept with `onConflictDoNothing()`, including their password hashes. A
+demo user with any tasks, including soft-deleted tasks, gets no additional tasks. An
+existing demo account keeps its old password. Other users' records are untouched.
+`APP_ENV=production` refuses the command before opening or migrating the database.
+
+Actual output from two runs against the same temporary database:
+
+```text
+Seed complete: 2 users created, 20 tasks created.
+Seed complete: 0 users created, 0 tasks created.
+```
+
+Production check: `Seed refused: APP_ENV is production.` with exit code 1 and no database
+file created. Full output: [evidence/bonus5-seed.txt](evidence/bonus5-seed.txt).
+
+Tests cover demo login, task ownership, repeat runs, existing records, archived tasks,
+empty demo accounts and production refusal. Verification uses temporary databases.
+
 ## Verification
 
-54 tests passed. Type checking, lint and formatting checks also passed.
+58 tests passed. Type checking, lint and formatting checks also passed.
