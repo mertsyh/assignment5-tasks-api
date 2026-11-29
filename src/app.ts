@@ -6,7 +6,7 @@ import { checkPassword, createSession, hashPassword, requireAuth } from "./auth.
 import type { Env } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { tasks, users } from "./schema.ts";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 const Credentials = z.object({
   email: z.email(),
   password: z.string().min(8),
@@ -27,8 +27,8 @@ const TaskId = z.object({
   id: z.coerce.number().int().min(1),
 });
 
-const ownTask = (id: number, userId: number) =>
-  and(eq(tasks.id, id), eq(tasks.userId, userId));
+const activeOwnTask = (id: number, userId: number) =>
+  and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.deletedAt));
 export function createApp(database: Db) {
   const app = new Hono<Env>();
   app.use("/api/*", requireAuth(database));
@@ -57,14 +57,22 @@ export function createApp(database: Db) {
     const { email, password } = parsed.data;
     const passwordHash = await hashPassword(password);
 
-    const [user] = await database.db.insert(users).values({
-      email,
-      passwordHash,
-    }).onConflictDoNothing({ target: users.email })
-      .returning({
-        id: users.id,
-        email: users.email,
+    const user = await database.db.transaction(async (tx) => {
+      const [created] = await tx.insert(users).values({
+        email,
+        passwordHash,
+      }).onConflictDoNothing({ target: users.email })
+        .returning({ id: users.id, email: users.email });
+
+      if (!created) return undefined;
+
+      await tx.insert(tasks).values({
+        userId: created.id,
+        title: "Welcome! Add your first study task",
       });
+
+      return created;
+    });
 
     if (!user) {
       return c.json({
@@ -76,8 +84,6 @@ export function createApp(database: Db) {
     return c.json(user, 201);
   });
 
-  // TODO: login and authentication middleware.
-  // TODO: task routes and remaining error handling.
   app.post("/auth/login", async (c) => {
     const body = await c.req.json().catch(() => null);
     const parsed = Credentials.safeParse(body);
@@ -139,6 +145,7 @@ export function createApp(database: Db) {
 
     const condition = and(
       eq(tasks.userId, userId),
+      isNull(tasks.deletedAt),
       status === undefined ? undefined : eq(tasks.status, status),
     );
 
@@ -172,7 +179,7 @@ export function createApp(database: Db) {
 
     const [task] = await database.db.select()
       .from(tasks)
-      .where(ownTask(parsed.data.id, c.get("userId")));
+      .where(activeOwnTask(parsed.data.id, c.get("userId")));
 
     if (!task) {
       return c.json({
@@ -205,7 +212,7 @@ export function createApp(database: Db) {
 
     const [task] = await database.db.update(tasks)
       .set(parsedBody.data)
-      .where(ownTask(parsedId.data.id, c.get("userId")))
+      .where(activeOwnTask(parsedId.data.id, c.get("userId")))
       .returning();
 
     if (!task) {
@@ -227,8 +234,9 @@ export function createApp(database: Db) {
       }, 400);
     }
 
-    const [deleted] = await database.db.delete(tasks)
-      .where(ownTask(parsed.data.id, c.get("userId")))
+    const [deleted] = await database.db.update(tasks)
+      .set({ deletedAt: Math.floor(Date.now() / 1000) })
+      .where(activeOwnTask(parsed.data.id, c.get("userId")))
       .returning({ id: tasks.id });
 
     if (!deleted) {
@@ -239,6 +247,32 @@ export function createApp(database: Db) {
     }
 
     return c.json({ ok: true }, 200);
+  });
+
+  app.post("/api/tasks/:id/restore", async (c) => {
+    const parsed = TaskId.safeParse(c.req.param());
+
+    if (!parsed.success) {
+      return c.json({
+        error: "validation failed",
+        issues: parsed.error.issues,
+      }, 400);
+    }
+
+    const [restored] = await database.db.update(tasks)
+      .set({ deletedAt: null })
+      .where(and(
+        eq(tasks.id, parsed.data.id),
+        eq(tasks.userId, c.get("userId")),
+        isNotNull(tasks.deletedAt),
+      ))
+      .returning();
+
+    if (!restored) {
+      return c.json({ error: "task not found", issues: [] }, 404);
+    }
+
+    return c.json(restored, 200);
   });
   app.notFound((c) => c.json({ error: "not found", issues: [] }, 404));
 

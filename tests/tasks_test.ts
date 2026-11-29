@@ -29,6 +29,24 @@ async function authenticatedApp(
   assert("token" in body);
   assert(typeof body.token === "string");
 
+  // Archive the registration welcome task so each CRUD test defines its active data.
+  const headers = { authorization: `Bearer ${body.token}` };
+  const listed = await app.request("/api/tasks", { headers });
+  assertEquals(listed.status, 200);
+  const page: unknown = await listed.json();
+  assert(page !== null && typeof page === "object");
+  assert("items" in page && Array.isArray(page.items));
+  assertEquals(page.items.length, 1);
+  const [welcome] = page.items;
+  assert(welcome !== null && typeof welcome === "object");
+  assert("id" in welcome && typeof welcome.id === "number");
+  assertObjectMatch(welcome, { title: "Welcome! Add your first study task" });
+  const archived = await app.request(`/api/tasks/${welcome.id}`, {
+    method: "DELETE",
+    headers,
+  });
+  assertEquals(archived.status, 200);
+
   return { app, token: body.token };
 }
 async function createTask(
@@ -98,8 +116,10 @@ Deno.test("creating a task sets the owner and default values", async () => {
   });
 
   assertEquals(response.status, 201);
-  assertObjectMatch(await response.json(), {
-    id: 1,
+  const created: unknown = await response.json();
+  assert(created !== null && typeof created === "object");
+  assert("id" in created && typeof created.id === "number" && created.id > 0);
+  assertObjectMatch(created, {
     userId: 1,
     title: "Review database notes",
     status: "todo",
@@ -147,17 +167,9 @@ Deno.test("listing tasks returns an empty page with default values", async () =>
 Deno.test("listing tasks returns the correct items on page two", async () => {
   const { app, token } = await authenticatedApp();
 
+  const ids: number[] = [];
   for (let number = 1; number <= 5; number++) {
-    const created = await app.request("/api/tasks", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ title: `Task ${number}` }),
-    });
-
-    assertEquals(created.status, 201);
+    ids.push(await createTask(app, token, `Task ${number}`));
   }
 
   const response = await app.request("/api/tasks?page=2&limit=2", {
@@ -178,13 +190,14 @@ Deno.test("listing tasks returns the correct items on page two", async () => {
   });
 
   assertEquals(body.items.length, 2);
-  assertObjectMatch(body.items[0], { id: 3, title: "Task 3" });
-  assertObjectMatch(body.items[1], { id: 4, title: "Task 4" });
+  assertObjectMatch(body.items[0], { id: ids[2], title: "Task 3" });
+  assertObjectMatch(body.items[1], { id: ids[3], title: "Task 4" });
 });
 
 Deno.test("listing tasks filters items and total by status", async () => {
   const { app, token } = await authenticatedApp();
 
+  const completedIds: number[] = [];
   for (const status of ["todo", "done", "in-progress", "done"]) {
     const created = await app.request("/api/tasks", {
       method: "POST",
@@ -199,6 +212,10 @@ Deno.test("listing tasks filters items and total by status", async () => {
     });
 
     assertEquals(created.status, 201);
+    const task: unknown = await created.json();
+    assert(task !== null && typeof task === "object");
+    assert("id" in task && typeof task.id === "number");
+    if (status === "done") completedIds.push(task.id);
   }
 
   const response = await app.request("/api/tasks?status=done", {
@@ -219,40 +236,17 @@ Deno.test("listing tasks filters items and total by status", async () => {
   });
 
   assertEquals(body.items.length, 2);
-  assertObjectMatch(body.items[0], { id: 2, status: "done" });
-  assertObjectMatch(body.items[1], { id: 4, status: "done" });
+  assertObjectMatch(body.items[0], { id: completedIds[0], status: "done" });
+  assertObjectMatch(body.items[1], { id: completedIds[1], status: "done" });
 });
 
 Deno.test("each user lists only their own tasks", async () => {
   const { app, token: firstToken } = await authenticatedApp();
-
-  const secondCredentials = {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      email: "second@example.com",
-      password: "test-password-123",
-    }),
-  };
-
-  const registration = await app.request(
-    "/auth/register",
-    secondCredentials,
-  );
-  assertEquals(registration.status, 201);
-
-  const login = await app.request("/auth/login", secondCredentials);
-  assertEquals(login.status, 200);
-
-  const loginBody: unknown = await login.json();
-
-  assert(loginBody !== null && typeof loginBody === "object");
-  assert("token" in loginBody);
-  assert(typeof loginBody.token === "string");
+  const { token: secondToken } = await authenticatedApp("second@example.com", app);
 
   const accounts = [
     { token: firstToken, title: "First user's task", userId: 1 },
-    { token: loginBody.token, title: "Second user's task", userId: 2 },
+    { token: secondToken, title: "Second user's task", userId: 2 },
   ];
 
   for (const account of accounts) {
@@ -298,25 +292,15 @@ Deno.test("each user lists only their own tasks", async () => {
 
 Deno.test("a user can read their own task", async () => {
   const { app, token } = await authenticatedApp();
+  const id = await createTask(app, token, "My private task");
 
-  const created = await app.request("/api/tasks", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ title: "My private task" }),
-  });
-
-  assertEquals(created.status, 201);
-
-  const response = await app.request("/api/tasks/1", {
+  const response = await app.request(`/api/tasks/${id}`, {
     headers: { authorization: `Bearer ${token}` },
   });
 
   assertEquals(response.status, 200);
   assertObjectMatch(await response.json(), {
-    id: 1,
+    id,
     userId: 1,
     title: "My private task",
     status: "todo",
@@ -340,24 +324,14 @@ Deno.test("reading a missing task returns 404", async () => {
 
 Deno.test("a user cannot read another user's task", async () => {
   const { app, token: ownerToken } = await authenticatedApp();
-
-  const created = await app.request("/api/tasks", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ownerToken}`,
-    },
-    body: JSON.stringify({ title: "Owner's private task" }),
-  });
-
-  assertEquals(created.status, 201);
+  const id = await createTask(app, ownerToken, "Owner's private task");
 
   const { token: otherToken } = await authenticatedApp(
     "other@example.com",
     app,
   );
 
-  const response = await app.request("/api/tasks/1", {
+  const response = await app.request(`/api/tasks/${id}`, {
     headers: { authorization: `Bearer ${otherToken}` },
   });
 
@@ -472,7 +446,7 @@ Deno.test("updating a task rejects an empty title", async () => {
   });
 });
 
-Deno.test("deleting a task removes it", async () => {
+Deno.test("deleting a task hides it from normal reads", async () => {
   const { app, token } = await authenticatedApp();
   const id = await createTask(app, token);
 
@@ -778,4 +752,146 @@ Deno.test("creating a task rejects invalid due dates", async () => {
     assertEquals(response.status, 400, JSON.stringify(dueDate));
     assertObjectMatch(await response.json(), { error: "validation failed" });
   }
+});
+
+Deno.test("the owner can restore a deleted task with all metadata intact", async () => {
+  const { app, token } = await authenticatedApp();
+  const id = await createTask(app, token);
+  const path = `/api/tasks/${id}`;
+  const headers = {
+    "content-type": "application/json",
+    authorization: `Bearer ${token}`,
+  };
+
+  const updated = await app.request(path, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({
+      title: "Restore all metadata",
+      status: "done",
+      priority: "high",
+      courseCode: "SEN0415",
+      dueDate: "2030-12-01",
+    }),
+  });
+  assertEquals(updated.status, 200);
+  const original: unknown = await updated.json();
+
+  assertEquals((await app.request(path, { method: "DELETE", headers })).status, 200);
+  assertEquals((await app.request(path, { headers })).status, 404);
+
+  const hidden = await app.request("/api/tasks?status=done", { headers });
+  assertEquals(hidden.status, 200);
+  assertEquals(await hidden.json(), { items: [], page: 1, limit: 20, total: 0 });
+
+  const restored = await app.request(`${path}/restore`, { method: "POST", headers });
+  assertEquals(restored.status, 200);
+  assertEquals(await restored.json(), original);
+
+  const read = await app.request(path, { headers });
+  assertEquals(read.status, 200);
+  assertEquals(await read.json(), original);
+
+  const visible = await app.request("/api/tasks?status=done", { headers });
+  assertEquals(visible.status, 200);
+  assertEquals(await visible.json(), { items: [original], page: 1, limit: 20, total: 1 });
+});
+
+Deno.test("restore rejects active and missing tasks", async () => {
+  const { app, token } = await authenticatedApp();
+  const id = await createTask(app, token);
+  const headers = { authorization: `Bearer ${token}` };
+
+  for (const taskId of [id, 999]) {
+    const response = await app.request(`/api/tasks/${taskId}/restore`, {
+      method: "POST",
+      headers,
+    });
+    assertEquals(response.status, 404);
+    assertEquals(await response.json(), { error: "task not found", issues: [] });
+  }
+
+  assertEquals((await app.request(`/api/tasks/${id}`, { headers })).status, 200);
+});
+
+Deno.test("a user cannot restore another user's deleted task", async () => {
+  const { app, token } = await authenticatedApp();
+  const id = await createTask(app, token);
+  const path = `/api/tasks/${id}`;
+  const headers = { authorization: `Bearer ${token}` };
+  assertEquals((await app.request(path, { method: "DELETE", headers })).status, 200);
+
+  const { token: otherToken } = await authenticatedApp("other@example.com", app);
+  const denied = await app.request(`${path}/restore`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${otherToken}` },
+  });
+  assertEquals(denied.status, 404);
+  assertEquals(await denied.json(), { error: "task not found", issues: [] });
+  assertEquals((await app.request(path, { headers })).status, 404);
+
+  const restored = await app.request(`${path}/restore`, { method: "POST", headers });
+  assertEquals(restored.status, 200);
+});
+
+Deno.test("restore requires a valid token", async () => {
+  const app = await freshApp();
+  const attempts: HeadersInit[] = [{}, { authorization: "Bearer invalid-token" }];
+
+  for (const headers of attempts) {
+    const response = await app.request("/api/tasks/1/restore", {
+      method: "POST",
+      headers,
+    });
+    assertEquals(response.status, 401);
+    assertEquals(await response.json(), { error: "unauthorized", issues: [] });
+  }
+});
+
+Deno.test("restore validates the task id", async () => {
+  const { app, token } = await authenticatedApp();
+
+  for (const id of ["abc", "0", "-1", "1.5"]) {
+    const response = await app.request(`/api/tasks/${id}/restore`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assertEquals(response.status, 400);
+    assertObjectMatch(await response.json(), { error: "validation failed" });
+  }
+});
+
+Deno.test("pagination excludes deleted rows and includes restored rows", async () => {
+  const { app, token } = await authenticatedApp();
+  const first = await createTask(app, token, "First task");
+  const second = await createTask(app, token, "Second task");
+  await createTask(app, token, "Third task");
+  const headers = { authorization: `Bearer ${token}` };
+
+  const removed = await app.request(`/api/tasks/${first}`, { method: "DELETE", headers });
+  assertEquals(removed.status, 200);
+
+  const response = await app.request("/api/tasks?page=1&limit=1", { headers });
+  assertEquals(response.status, 200);
+  const page: unknown = await response.json();
+  assert(page !== null && typeof page === "object");
+  assert("items" in page && Array.isArray(page.items));
+  assertEquals(page.items.length, 1);
+  assertObjectMatch(page, { page: 1, limit: 1, total: 2 });
+  assertObjectMatch(page.items[0], { id: second, title: "Second task" });
+
+  const restored = await app.request(`/api/tasks/${first}/restore`, {
+    method: "POST",
+    headers,
+  });
+  assertEquals(restored.status, 200);
+
+  const afterRestore = await app.request("/api/tasks?page=1&limit=1", { headers });
+  assertEquals(afterRestore.status, 200);
+  const restoredPage: unknown = await afterRestore.json();
+  assert(restoredPage !== null && typeof restoredPage === "object");
+  assert("items" in restoredPage && Array.isArray(restoredPage.items));
+  assertEquals(restoredPage.items.length, 1);
+  assertObjectMatch(restoredPage, { page: 1, limit: 1, total: 3 });
+  assertObjectMatch(restoredPage.items[0], { id: first, title: "First task" });
 });

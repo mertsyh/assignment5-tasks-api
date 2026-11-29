@@ -15,6 +15,13 @@
       "when": 1795605583678,
       "tag": "0001_add_task_due_date",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795951007605,
+      "tag": "0002_add_task_soft_delete",
+      "breakpoints": true
     }
   ]
 }

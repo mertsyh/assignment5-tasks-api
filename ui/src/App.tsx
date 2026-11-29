@@ -2,7 +2,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Status = "todo" | "in-progress" | "done";
-type Task = { id: number; title: string; status: Status; priority?: string };
+type Task = {
+  id: number;
+  title: string;
+  status: Status;
+  priority?: string;
+  courseCode?: string | null;
+  dueDate?: string | null;
+};
 type Page = { items: Task[]; page: number; limit: number; total: number };
 
 const NEXT: Record<Status, Status> = {
@@ -86,7 +93,13 @@ export default function App() {
     try {
       await call(`/api/tasks/${t.id}`, token, {
         method: "PUT",
-        body: JSON.stringify({ title: t.title, status: NEXT[t.status] }),
+        body: JSON.stringify({
+          title: t.title,
+          status: NEXT[t.status],
+          priority: t.priority ?? "medium",
+          courseCode: t.courseCode ?? null,
+          dueDate: t.dueDate ?? null,
+        }),
       });
       load(token);
     } catch (err) {

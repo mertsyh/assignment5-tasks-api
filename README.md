@@ -31,12 +31,18 @@ as register, login and the task routes do.
 and its expiry time. `tasks` references its owner and stores its title, status, priority
 and creation time. Optional `courseCode` associates a task with a course; optional
 `dueDate` stores a calendar date as `YYYY-MM-DD`. Omitted optional fields are `null`.
-Creation timestamps come from SQLite defaults.
+Creation timestamps come from SQLite defaults. Nullable `deletedAt` marks a soft-deleted
+task using Unix seconds.
 
 Protected routes obtain the owner from the authenticated session. Reading, updating and
 deleting one task constrain the query by both task id and user id. Another user's task
 therefore produces the same 404 as a missing task. Lists apply the same owner condition,
 sort by id and return pagination metadata with a filtered total.
+
+DELETE marks an active task as deleted. Normal lists, counts, reads and updates exclude
+deleted rows. POST `/api/tasks/:id/restore` clears the marker only for the owner of a
+deleted task; missing, active and other users' tasks return 404. Registration creates the
+user and one welcome task in a single transaction.
 
 POST and PUT share a Zod body schema. PUT requires a title; omitted status and priority
 use their defaults, and omitted course code and due date become `null`. Errors share the
@@ -100,3 +106,45 @@ records applied files in `__drizzle_migrations`. The local database retained its
 Tests cover a fresh database, preserving records from the previous schema, running
 migrations twice without repeating them, and due-date persistence and validation. After
 this change, all 38 tests passed.
+
+## Bonus 2: Soft delete, restore and a transaction
+
+`drizzle/0002_add_task_soft_delete.sql` was generated after adding nullable
+`deletedAt: integer("deleted_at")` to the Drizzle schema:
+
+```sql
+ALTER TABLE `tasks` ADD `deleted_at` integer;
+```
+
+DELETE updates `deletedAt` instead of removing the row. The active-task ownership
+condition combines the task id, authenticated owner and `isNull(tasks.deletedAt)`. The
+list and its total use the same active-row filter. Repeating DELETE or updating a deleted
+task returns 404 without changing its stored metadata or deletion time.
+
+POST `/api/tasks/:id/restore` requires a valid token and positive integer task id. It
+selects only the caller's deleted task, sets `deletedAt` to `null` and returns the
+restored task. Restoring retains its original id, title, status, priority, course code,
+due date and creation timestamp.
+
+Registration uses `database.db.transaction(async (tx) => ...)`. Both the user INSERT and
+the welcome-task INSERT use `tx`. A duplicate email returns 409 and creates no additional
+task. A successful new registration creates one task titled
+`Welcome! Add your first study task`.
+
+The rollback test creates a SQLite trigger in an isolated temporary database. The trigger
+deliberately makes the second INSERT fail with
+`SQLITE_CONSTRAINT_TRIGGER: forced welcome-task failure`. The API returns the common 500
+error shape, and queries confirm that neither the user nor a task remains. After the
+trigger is dropped, registering the same email succeeds. This verifies rollback and
+recovery using a real database failure. The error log printed by this test is intentional;
+the test itself passes.
+
+Other tests verify the retained database row, hidden list and filtered totals, restore
+with metadata intact, ownership, invalid ids and missing/invalid tokens. CRUD fixtures
+archive their own registration welcome task before creating test data; task ids come from
+API responses. Welcome-task creation is tested separately. The optional UI also preserves
+course code, due date and priority when advancing a task's status.
+
+The migration was applied to the local database without removing existing records. After
+this bonus, all 47 tests passed, along with backend and UI type checking, lint and
+formatting checks.

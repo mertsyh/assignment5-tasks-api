@@ -7,9 +7,13 @@ import { createDb, migrate } from "../src/db.ts";
  * (An in-memory database loses its tables after a transaction with libSQL,
  * so a temporary file is the safe choice.)
  */
-export async function freshApp() {
+export async function freshDatabaseApp() {
   const file = await Deno.makeTempFile({ suffix: ".db" });
   const db = createDb(`file:${file}`);
   await migrate(db);
-  return createApp(db);
+  return { app: createApp(db), database: db };
+}
+
+export async function freshApp() {
+  return (await freshDatabaseApp()).app;
 }
