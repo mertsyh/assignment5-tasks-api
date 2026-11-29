@@ -1,4 +1,4 @@
-// STUDENT NAME, STUDENT NUMBER
+// Mehmet Mert Seyhan, 2300007247
 import { createApp } from "../src/app.ts";
 import { createDb, migrate } from "../src/db.ts";
 

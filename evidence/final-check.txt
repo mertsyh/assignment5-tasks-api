@@ -1,0 +1,34 @@
+Assignment 5 final check
+Student: Mehmet Mert Seyhan, 2300007247
+Date: 2026-11-29
+
+deno task test: ok | 128 passed | 0 failed (21s)
+deno task check: passed
+deno fmt --check: passed
+deno lint: passed
+git diff --check: passed
+
+Tracked TypeScript, TSX, JavaScript and HTML files checked: 60
+Missing student name/number in the first four lines: 0
+Local README links checked: 21
+Broken local README links: 0
+
+The local .env.production JWT secret was compared against tracked text files.
+Matching tracked files: 0. Its value was not printed or recorded.
+Tracked runtime databases, private .env files, uploads and node_modules: none.
+Public test settings and example environment files remain tracked intentionally.
+
+Live GET https://assignment5-tasks-api.onrender.com/health:
+HTTP 200
+{"ok":true}
+
+Live GET https://assignment5-tasks-api.onrender.com/readyz:
+HTTP 200
+{"ready":true}
+
+README contains 19 bonus sections: 1-5 and 7-20.
+Bonus 6 was intentionally skipped.
+Hosted upload persistence and idle cron limitations are documented under Bonus 19.
+
+This check did not create or inspect a submission ZIP.
+Commit and push remain the repository owner's actions.

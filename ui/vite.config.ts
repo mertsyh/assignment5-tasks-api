@@ -1,3 +1,4 @@
+// Mehmet Mert Seyhan, 2300007247
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 

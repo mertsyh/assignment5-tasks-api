@@ -1135,3 +1135,8 @@ to isolate this verification; it is not a project test dependency. See
 ## Verification
 
 128 tests passed. Type checking, lint and formatting checks also passed.
+
+The final check verified student identification in all 60 tracked source files, all 21
+local README links, ignored runtime files and live `/health` and `/readyz` responses (both
+200). Bonus 6 was intentionally skipped. Recorded results:
+[evidence/final-check.txt](evidence/final-check.txt).
