@@ -6,7 +6,7 @@ import {
   summaryWithNPlusOne,
 } from "../scripts/compare-summary.ts";
 import { createApp } from "../src/app.ts";
-import { createSession } from "../src/auth.ts";
+import { signToken } from "../src/auth.ts";
 import { createDb, migrate } from "../src/db.ts";
 import { tasks, users } from "../src/schema.ts";
 import { getTaskSummary } from "../src/summary.ts";
@@ -20,7 +20,7 @@ async function summaryFixture() {
     { email: "owner@example.com", passwordHash: "unused-summary-test-hash" },
     { email: "other@example.com", passwordHash: "unused-summary-test-hash" },
   ]).returning();
-  const token = await createSession(database, owner.id);
+  const token = await signToken(owner.id);
   return { database, logger, owner, other, app: createApp(database), token };
 }
 
@@ -110,7 +110,7 @@ Deno.test("summary includes the welcome task from registration", async () => {
     const user: unknown = await registered.json();
     assert(user !== null && typeof user === "object");
     assert("id" in user && typeof user.id === "number");
-    const token = await createSession(database, user.id);
+    const token = await signToken(user.id);
 
     const response = await app.request("/api/me/summary", {
       headers: { authorization: `Bearer ${token}` },

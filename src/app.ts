@@ -2,7 +2,13 @@
 //2300007247
 import { Hono } from "hono";
 import { z } from "zod";
-import { checkPassword, createSession, hashPassword, requireAuth } from "./auth.ts";
+import {
+  checkPassword,
+  hashPassword,
+  readJwtSecret,
+  requireAuth,
+  signToken,
+} from "./auth.ts";
 import type { Env } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { tasks, users } from "./schema.ts";
@@ -30,9 +36,9 @@ const TaskId = z.object({
 
 const activeOwnTask = (id: number, userId: number) =>
   and(eq(tasks.id, id), eq(tasks.userId, userId), isNull(tasks.deletedAt));
-export function createApp(database: Db) {
+export function createApp(database: Db, jwtSecret = readJwtSecret()) {
   const app = new Hono<Env>();
-  app.use("/api/*", requireAuth(database));
+  app.use("/api/*", requireAuth(jwtSecret));
   app.onError((error, c) => {
     console.error("Unhandled API error:", error);
 
@@ -113,7 +119,7 @@ export function createApp(database: Db) {
       }, 401);
     }
 
-    const token = await createSession(database, user.id);
+    const token = await signToken(user.id, jwtSecret);
 
     return c.json({ token }, 200);
   });

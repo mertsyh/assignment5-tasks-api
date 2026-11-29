@@ -32,19 +32,20 @@ The UI runs at `http://localhost:5173` and forwards API requests to port 8000.
 
 ## Design decisions (R8)
 
-| Table      | Purpose                                                        |
-| ---------- | -------------------------------------------------------------- |
-| `users`    | Email and bcrypt password hash                                 |
-| `sessions` | Login token, owner and expiry                                  |
-| `tasks`    | Owner, title, status, priority, dates and optional course code |
+| Table      | Purpose                                                                |
+| ---------- | ---------------------------------------------------------------------- |
+| `users`    | Email and bcrypt password hash                                         |
+| `sessions` | Legacy session records, retained; JWT authentication does not use them |
+| `tasks`    | Owner, title, status, priority, dates and optional course code         |
 
 SQLite stores data in one file. Drizzle builds parameterized queries. `courseCode` groups
 study tasks by course; `dueDate` stores a deadline as `YYYY-MM-DD`. Optional fields
 default to `null`. SQLite sets creation times. Timestamps use Unix seconds.
 
-The token determines the task owner. Queries check ownership, and another user's task
-returns 404. Lists use a stable id order and return `{ items, page, limit, total }`.
-Soft-deleted tasks are excluded from normal reads and counts.
+Login returns a signed JWT valid for one hour. The token determines the task owner.
+Queries check ownership, and another user's task returns 404. Lists use a stable id order
+and return `{ items, page, limit, total }`. Soft-deleted tasks are excluded from normal
+reads and counts.
 
 Zod validates bodies, pagination and task ids. POST and PUT share a schema: title is
 required, status defaults to `todo`, and priority defaults to `medium`. PUT resets omitted
@@ -94,7 +95,7 @@ curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --da
 
 ```text
 HTTP 200
-{"token":"3a7b3dde-0121-4e98-af32-7559ff83bdcd"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaWF0IjoxNzk1OTU5MDcyLCJleHAiOjE3OTU5NjI2NzIsImp0aSI6ImEyZGEwZGI4LTg1NWQtNGFjYi1iMGJmLTZlMDhiNjI2OTQ5MCJ9.NUaXXU6ywICTQ5nEjjJ5SzKI2l4dcPJCnRu7PH1lvMU"}
 ```
 
 Use the returned token as `$TOKEN` in the following requests.
@@ -107,7 +108,7 @@ curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "con
 
 ```text
 HTTP 201
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}
 ```
 
 ### List tasks with pagination and a filter
@@ -118,7 +119,7 @@ curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Auth
 
 ```text
 HTTP 200
-{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}],"page":1,"limit":2,"total":1}
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}],"page":1,"limit":2,"total":1}
 ```
 
 ### Read one task
@@ -129,7 +130,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795952247}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}
 ```
 
 ### Update a task
@@ -140,7 +141,7 @@ curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "co
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795952247}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959073}
 ```
 
 ### Task summary
@@ -184,7 +185,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKE
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795952247}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959073}
 ```
 
 ## My own log (R8)
@@ -415,6 +416,31 @@ file created. Full output: [evidence/bonus5-seed.txt](evidence/bonus5-seed.txt).
 Tests cover demo login, task ownership, repeat runs, existing records, archived tasks,
 empty demo accounts and production refusal. Verification uses temporary databases.
 
+## Bonus 7: JWT instead of sessions
+
+Login signs a JWT using `jose` and HS256. The subject (`sub`) is the user id; tokens
+expire after one hour. Authentication verifies the signature and required `sub`, `exp` and
+`iat` claims without querying SQLite. Only positive integer user ids are accepted.
+
+`JWT_SECRET` comes from the environment, with `dev-secret` as the development fallback.
+Production refuses the fallback and secrets shorter than 32 bytes before opening the
+database. Use a random secret in production and share it only with trusted API servers.
+
+JWT avoids the session lookup and works across servers sharing the secret. Unlike a stored
+session, an issued token cannot be revoked by deleting a database row; it remains valid
+until expiry. Signing protects the contents from changes; it does not hide them. The
+legacy sessions table and its records are preserved, but old session tokens are no longer
+accepted. Log in again after this change.
+
+Tests cover tampering, expiry, another signing secret, malformed tokens, invalid subjects,
+missing claims, production secrets and rejection of legacy session tokens. A query-count
+test verifies that an authenticated task list executes only its list and count queries.
+Real curl responses above were refreshed with JWT authentication.
+
+```powershell
+deno test -A tests/jwt_test.ts
+```
+
 ## Verification
 
-58 tests passed. Type checking, lint and formatting checks also passed.
+67 tests passed. Type checking, lint and formatting checks also passed.

@@ -45,7 +45,7 @@ const transcript = [
   "",
   "Actual curl responses from a temporary empty database.",
   `The temporary server used ${base} and was shut down after the session.`,
-  "The token below belongs only to that temporary database.",
+  "The JWT below expires after one hour; its user was created in a temporary database.",
   "For normal local requests, set `$BASE` to `http://localhost:8000`.",
   "The request bodies are in `evidence/api/`.",
 ];

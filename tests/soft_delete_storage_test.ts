@@ -1,7 +1,7 @@
 // Mehmet Mert Seyhan, 2300007247
 import { assert, assertEquals } from "@std/assert";
 import { eq } from "drizzle-orm";
-import { createSession } from "../src/auth.ts";
+import { signToken } from "../src/auth.ts";
 import { tasks, users } from "../src/schema.ts";
 import { freshDatabaseApp } from "./helpers.ts";
 
@@ -25,7 +25,7 @@ Deno.test("soft delete retains the row and metadata and rejects further changes"
     }).returning();
     assert(original);
 
-    const token = await createSession(database, user.id);
+    const token = await signToken(user.id);
     const headers = {
       "content-type": "application/json",
       authorization: `Bearer ${token}`,
