@@ -1003,9 +1003,11 @@ failed at the Test step, after formatting, lint and type checks succeeded. GitHu
 confirmed the failed run and step. The same test locally reported
 `AssertionError: Values are not equal`, with actual `2` and expected `3`.
 
-The expected value is now corrected to `2`; all 126 tests pass locally after the fix. A
-new hosted run after pushing this fix is still needed to record recovery. The first green
-run and intentional red run above are actual runs; no recovery result is claimed yet. See
+Commit `5271677` corrected the expected value to `2`; all 126 tests passed locally. The
+hosted
+[recovery run](https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46283413376)
+then completed successfully on `ci-proof`. GitHub's API confirmed its successful
+conclusion for that commit. This records the full green, red and green sequence. See
 [evidence/bonus18-hosted-ci.txt](evidence/bonus18-hosted-ci.txt).
 
 Commit and push steps are performed by the repository owner.

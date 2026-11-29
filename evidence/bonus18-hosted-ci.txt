@@ -18,6 +18,14 @@ Test step: failure
 
 The committed test intentionally expected 3 for 1 + 1.
 The local reproduction reported actual 2, expected 3, and AssertionError.
-The expected value is now fixed to 2 in the working tree.
+Commit 52716777ec9f433c1d63307c674603aa2a9bc187 fixed the expected value to 2.
 Local recovery: deno task test returned ok | 126 passed | 0 failed (21s).
-Hosted recovery after the fix: awaiting the owner's commit and push.
+
+Hosted recovery after the fix:
+https://github.com/mertsyh/assignment5-tasks-api/actions/runs/46283413376
+Branch: ci-proof
+Commit: 52716777ec9f433c1d63307c674603aa2a9bc187
+Status: completed
+Conclusion: success
+
+All three run conclusions were verified through the GitHub REST API.
