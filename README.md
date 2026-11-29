@@ -441,6 +441,36 @@ Real curl responses above were refreshed with JWT authentication.
 deno test -A tests/jwt_test.ts
 ```
 
+## Bonus 8: OpenAPI and a docs page
+
+`src/openapi.ts` defines request and response schemas with `@hono/zod-openapi`.
+`OpenAPIHono` registers the routes with `app.openapi()`. The same request schemas generate
+the document and validate bodies, query strings and task ids. Handlers read the validated
+values with `c.req.valid()`. Validation errors keep `{ error, issues }`.
+
+With the API running:
+
+1. Open `http://localhost:8000/docs` for Swagger UI.
+2. Use POST `/auth/login` with an existing account (or register a new email first).
+3. Copy the returned token into **Authorize** without the `Bearer` prefix.
+4. Use **Try it out** on GET `/api/tasks` or POST `/api/tasks`.
+
+The UI loads `http://localhost:8000/openapi.json`. Protected operations declare the Bearer
+JWT security scheme. All routes are listed, including summary and restore. Applicable 400,
+401, 404, 409 and 500 responses are documented alongside successes. Swagger UI assets load
+from a CDN and require internet access.
+
+```powershell
+deno test -A tests/openapi_test.ts
+deno task demo:docs
+```
+
+Actual HTTP checks returned `/docs` 200, `/openapi.json` 200, login 200 and task
+creation 201. Empty titles returned 400, missing authentication 401, and a missing
+task 404. These checks use a temporary database; they do not automate the screen. Full
+output: [evidence/bonus8-docs.txt](evidence/bonus8-docs.txt). Generated document:
+[evidence/bonus8-openapi.json](evidence/bonus8-openapi.json).
+
 ## Verification
 
-67 tests passed. Type checking, lint and formatting checks also passed.
+70 tests passed. Type checking, lint and formatting checks also passed.

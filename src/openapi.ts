@@ -1,0 +1,198 @@
+// Mehmet Mert Seyhan, 2300007247
+import { createRoute, z } from "@hono/zod-openapi";
+
+const Credentials = z.object({
+  email: z.email().openapi({ example: "demo1@example.com" }),
+  password: z.string().min(8).openapi({ format: "password", example: "DemoStudy123!" }),
+}).openapi("Credentials");
+const Status = z.enum(["todo", "in-progress", "done"]);
+const Priority = z.enum(["low", "medium", "high"]);
+const TaskInput = z.object({
+  title: z.string().trim().min(1).max(100).openapi({ example: "Review SQL notes" }),
+  courseCode: z.string().trim().min(1).max(20).nullable().default(null),
+  dueDate: z.iso.date().nullable().default(null),
+  status: Status.default("todo"),
+  priority: Priority.default("medium"),
+}).openapi("TaskInput");
+const TaskQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: Status.optional(),
+});
+const TaskId = z.object({
+  id: z.coerce.number().int().min(1).openapi({
+    param: { name: "id", in: "path", required: true },
+    example: 1,
+  }),
+});
+
+const ErrorResponse = z.object({
+  error: z.string(),
+  issues: z.array(z.object({
+    path: z.array(z.union([z.string(), z.number()])),
+    message: z.string(),
+  })),
+}).openapi("ErrorResponse");
+const Task = z.object({
+  id: z.number().int(),
+  userId: z.number().int(),
+  title: z.string(),
+  courseCode: z.string().nullable(),
+  dueDate: z.iso.date().nullable(),
+  deletedAt: z.number().int().nullable(),
+  status: Status,
+  priority: Priority,
+  createdAt: z.number().int(),
+}).openapi("Task");
+const User = z.object({ id: z.number().int(), email: z.email() }).openapi("User");
+const Ok = z.object({ ok: z.boolean() });
+const json = <T extends z.ZodType>(schema: T, description: string) => ({
+  description,
+  content: { "application/json": { schema } },
+});
+const body = <T extends z.ZodType>(schema: T) => ({
+  required: true,
+  content: { "application/json": { schema } },
+});
+const badRequest = { 400: json(ErrorResponse, "Invalid body, query or task id") };
+const unauthorized = { 401: json(ErrorResponse, "Missing or invalid Bearer JWT") };
+const notFound = { 404: json(ErrorResponse, "Task not found for this user") };
+const serverError = { 500: json(ErrorResponse, "Internal server error") };
+const security = [{ Bearer: [] }];
+
+export const routes = {
+  health: createRoute({
+    method: "get",
+    path: "/health",
+    tags: ["Health"],
+    responses: { 200: json(Ok, "Process is running"), ...serverError },
+  }),
+  register: createRoute({
+    method: "post",
+    path: "/auth/register",
+    tags: ["Authentication"],
+    request: { body: body(Credentials) },
+    responses: {
+      201: json(User, "User and welcome task created"),
+      ...badRequest,
+      409: json(ErrorResponse, "Email already registered"),
+      ...serverError,
+    },
+  }),
+  login: createRoute({
+    method: "post",
+    path: "/auth/login",
+    tags: ["Authentication"],
+    request: { body: body(Credentials) },
+    responses: {
+      200: json(z.object({ token: z.string() }), "JWT valid for one hour"),
+      ...badRequest,
+      401: json(ErrorResponse, "Invalid email or password"),
+      ...serverError,
+    },
+  }),
+  summary: createRoute({
+    method: "get",
+    path: "/api/me/summary",
+    tags: ["Tasks"],
+    security,
+    responses: {
+      200: json(
+        z.object({ todo: z.number(), "in-progress": z.number(), done: z.number() }),
+        "Active own tasks counted by status",
+      ),
+      ...unauthorized,
+      ...serverError,
+    },
+  }),
+  createTask: createRoute({
+    method: "post",
+    path: "/api/tasks",
+    tags: ["Tasks"],
+    security,
+    request: { body: body(TaskInput) },
+    responses: {
+      201: json(Task, "Task created"),
+      ...badRequest,
+      ...unauthorized,
+      ...serverError,
+    },
+  }),
+  listTasks: createRoute({
+    method: "get",
+    path: "/api/tasks",
+    tags: ["Tasks"],
+    security,
+    request: { query: TaskQuery },
+    responses: {
+      200: json(
+        z.object({
+          items: z.array(Task),
+          page: z.number().int(),
+          limit: z.number().int(),
+          total: z.number().int(),
+        }),
+        "Page of active own tasks",
+      ),
+      ...badRequest,
+      ...unauthorized,
+      ...serverError,
+    },
+  }),
+  readTask: createRoute({
+    method: "get",
+    path: "/api/tasks/{id}",
+    tags: ["Tasks"],
+    security,
+    request: { params: TaskId },
+    responses: {
+      200: json(Task, "Active own task"),
+      ...badRequest,
+      ...unauthorized,
+      ...notFound,
+      ...serverError,
+    },
+  }),
+  updateTask: createRoute({
+    method: "put",
+    path: "/api/tasks/{id}",
+    tags: ["Tasks"],
+    security,
+    request: { params: TaskId, body: body(TaskInput) },
+    responses: {
+      200: json(Task, "Task replaced"),
+      ...badRequest,
+      ...unauthorized,
+      ...notFound,
+      ...serverError,
+    },
+  }),
+  deleteTask: createRoute({
+    method: "delete",
+    path: "/api/tasks/{id}",
+    tags: ["Tasks"],
+    security,
+    request: { params: TaskId },
+    responses: {
+      200: json(Ok, "Task soft-deleted"),
+      ...badRequest,
+      ...unauthorized,
+      ...notFound,
+      ...serverError,
+    },
+  }),
+  restoreTask: createRoute({
+    method: "post",
+    path: "/api/tasks/{id}/restore",
+    tags: ["Tasks"],
+    security,
+    request: { params: TaskId },
+    responses: {
+      200: json(Task, "Deleted own task restored"),
+      ...badRequest,
+      ...unauthorized,
+      ...notFound,
+      ...serverError,
+    },
+  }),
+};
