@@ -9,7 +9,7 @@ import { freshDatabaseApp } from "./helpers.ts";
 
 const secret = "test-secret-at-least-32-bytes-long";
 const signed = (sub: string, expires = "1h", key = secret) =>
-  new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(sub)
+  new SignJWT({ role: "user" }).setProtectedHeader({ alg: "HS256" }).setSubject(sub)
     .setIssuedAt().setExpirationTime(expires).sign(new TextEncoder().encode(key));
 
 for (
@@ -71,7 +71,13 @@ Deno.test("production refuses default or short JWT secrets", () => {
 });
 
 Deno.test("JWT requires expiry and issued-at claims", async () => {
-  for (const claims of [{ sub: "1" }, { sub: "1", exp: 4000000000 }]) {
+  for (
+    const claims of [{ sub: "1", role: "user" }, {
+      sub: "1",
+      role: "user",
+      exp: 4000000000,
+    }]
+  ) {
     const token = await new SignJWT(claims).setProtectedHeader({ alg: "HS256" })
       .sign(new TextEncoder().encode(secret));
     assertEquals(await verifyToken(token, secret), null);

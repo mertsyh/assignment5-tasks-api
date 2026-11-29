@@ -1,0 +1,19 @@
+Bonus 9: RBAC (real curl against a temporary database)
+
+No token
+HTTP 401
+{"error":"unauthorized","issues":[]}
+
+Normal user token
+HTTP 403
+{"error":"forbidden","issues":[]}
+
+Admin promotion run 1:
+Admin ready: admin-proof@example.com. Log in again to receive an admin JWT.
+
+Admin promotion run 2:
+Admin ready: admin-proof@example.com. Log in again to receive an admin JWT.
+
+Admin token after a new login
+HTTP 200
+{"items":[{"id":1,"email":"admin-proof@example.com","role":"admin","createdAt":1795959727},{"id":2,"email":"user-proof@example.com","role":"user","createdAt":1795959727}]}

@@ -9,6 +9,7 @@ import {
   hashPassword,
   readJwtSecret,
   requireAuth,
+  requireRole,
   signToken,
 } from "./auth.ts";
 import type { Env } from "./auth.ts";
@@ -63,6 +64,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
     },
   });
   app.use("/api/*", requireAuth(jwtSecret));
+  app.use("/api/admin/*", requireRole("admin"));
   app.onError((error, c) => {
     if (error instanceof HTTPException && [400, 415].includes(error.status)) {
       return c.json({ error: "validation failed", issues: [] }, 400);
@@ -79,6 +81,16 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
 
   app.openapi(routes.summary, async (c) => {
     return c.json(await getTaskSummary(database, c.get("userId")), 200);
+  });
+
+  app.openapi(routes.adminUsers, async (c) => {
+    const items = await database.db.select({
+      id: users.id,
+      email: users.email,
+      role: users.role,
+      createdAt: users.createdAt,
+    }).from(users).orderBy(asc(users.id));
+    return c.json({ items }, 200);
   });
 
   app.openapi(routes.register, async (c) => {
@@ -130,7 +142,7 @@ export function createApp(database: Db, jwtSecret = readJwtSecret()) {
       }, 401);
     }
 
-    const token = await signToken(user.id, jwtSecret);
+    const token = await signToken(user.id, jwtSecret, user.role);
 
     return c.json({ token }, 200);
   });

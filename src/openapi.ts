@@ -61,6 +61,29 @@ const serverError = { 500: json(ErrorResponse, "Internal server error") };
 const security = [{ Bearer: [] }];
 
 export const routes = {
+  adminUsers: createRoute({
+    method: "get",
+    path: "/api/admin/users",
+    tags: ["Admin"],
+    security,
+    summary: "List users (admin only)",
+    responses: {
+      200: json(
+        z.object({
+          items: z.array(z.object({
+            id: z.number().int(),
+            email: z.email(),
+            role: z.enum(["user", "admin"]),
+            createdAt: z.number().int(),
+          })),
+        }),
+        "Users without password hashes",
+      ),
+      ...unauthorized,
+      403: json(ErrorResponse, "Authenticated user is not an admin"),
+      ...serverError,
+    },
+  }),
   health: createRoute({
     method: "get",
     path: "/health",

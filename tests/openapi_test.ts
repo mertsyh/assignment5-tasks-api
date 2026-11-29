@@ -19,6 +19,7 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
       "/auth/register": ["post"],
       "/auth/login": ["post"],
       "/api/me/summary": ["get"],
+      "/api/admin/users": ["get"],
       "/api/tasks": ["get", "post"],
       "/api/tasks/{id}": ["get", "put", "delete"],
       "/api/tasks/{id}/restore": ["post"],
@@ -41,6 +42,7 @@ Deno.test("OpenAPI lists all operations with Bearer protection and applicable er
     }
     assert(spec.paths["/auth/register"].post.responses[409]);
     assert(spec.paths["/auth/login"].post.responses[401]);
+    assert(spec.paths["/api/admin/users"].get.responses[403]);
     assertEquals(spec.components.schemas.Credentials.properties.password.minLength, 8);
     assertEquals(spec.components.schemas.TaskInput.properties.title.maxLength, 100);
     assertEquals(spec.components.schemas.TaskInput.properties.status.default, "todo");

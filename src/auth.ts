@@ -2,6 +2,7 @@
 import bcrypt from "bcryptjs";
 import { jwtVerify, SignJWT } from "jose";
 import type { MiddlewareHandler } from "hono";
+import type { Role } from "./schema.ts";
 export const hashPassword = (plain: string) => bcrypt.hash(plain, 10);
 export const checkPassword = (plain: string, hash: string) => bcrypt.compare(plain, hash);
 
@@ -20,8 +21,12 @@ export function readJwtSecret(
   return secret;
 }
 
-export function signToken(userId: number, secret = readJwtSecret()): Promise<string> {
-  return new SignJWT({}).setProtectedHeader({ alg: "HS256", typ: "JWT" })
+export function signToken(
+  userId: number,
+  secret = readJwtSecret(),
+  role: Role = "user",
+): Promise<string> {
+  return new SignJWT({ role }).setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(String(userId)).setIssuedAt().setExpirationTime("1h")
     .setJti(crypto.randomUUID()).sign(new TextEncoder().encode(secret));
 }
@@ -29,16 +34,18 @@ export function signToken(userId: number, secret = readJwtSecret()): Promise<str
 export async function verifyToken(
   token: string,
   secret = readJwtSecret(),
-): Promise<number | null> {
+): Promise<{ userId: number; role: Role } | null> {
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
       algorithms: ["HS256"],
-      requiredClaims: ["sub", "exp", "iat"],
+      requiredClaims: ["sub", "exp", "iat", "role"],
     });
     const userId = Number(payload.sub);
-    return /^\d+$/.test(payload.sub ?? "") && Number.isSafeInteger(userId) && userId > 0
-      ? userId
-      : null;
+    if (
+      !/^\d+$/.test(payload.sub ?? "") || !Number.isSafeInteger(userId) || userId <= 0
+    ) return null;
+    if (payload.role !== "user" && payload.role !== "admin") return null;
+    return { userId, role: payload.role };
   } catch {
     return null;
   }
@@ -47,6 +54,7 @@ export async function verifyToken(
 export type Env = {
   Variables: {
     userId: number;
+    role: Role;
   };
 };
 
@@ -55,16 +63,30 @@ export function requireAuth(secret: string): MiddlewareHandler<Env> {
     const authorization = c.req.header("authorization") ?? "";
     const token = authorization.match(/^Bearer (\S+)$/i)?.[1];
 
-    const userId = token ? await verifyToken(token, secret) : null;
+    const identity = token ? await verifyToken(token, secret) : null;
 
-    if (userId === null) {
+    if (identity === null) {
       return c.json({
         error: "unauthorized",
         issues: [],
       }, 401);
     }
 
-    c.set("userId", userId);
+    c.set("userId", identity.userId);
+    c.set("role", identity.role);
+    await next();
+  };
+}
+
+export function requireRole(...roles: Role[]): MiddlewareHandler<Env> {
+  return async (c, next) => {
+    const role = c.get("role");
+    if (!c.get("userId") || !role) {
+      return c.json({ error: "unauthenticated", issues: [] }, 401);
+    }
+    if (!roles.includes(role)) {
+      return c.json({ error: "forbidden", issues: [] }, 403);
+    }
     await next();
   };
 }

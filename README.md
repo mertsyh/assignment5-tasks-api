@@ -95,7 +95,7 @@ curl.exe -sS -X POST "$BASE/auth/login" -H "content-type: application/json" --da
 
 ```text
 HTTP 200
-{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiaWF0IjoxNzk1OTU5MDcyLCJleHAiOjE3OTU5NjI2NzIsImp0aSI6ImEyZGEwZGI4LTg1NWQtNGFjYi1iMGJmLTZlMDhiNjI2OTQ5MCJ9.NUaXXU6ywICTQ5nEjjJ5SzKI2l4dcPJCnRu7PH1lvMU"}
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoidXNlciIsInN1YiI6IjEiLCJpYXQiOjE3OTU5NTk3NTYsImV4cCI6MTc5NTk2MzM1NiwianRpIjoiNzA0NTllZWYtYWM1ZC00YTNhLWFiYTMtNjNlMmVmYzE0NzJmIn0.cYtuqeVc0alAJ-MD0EyTw-E_iyr9o3QnDYXWOnGAxAI"}
 ```
 
 Use the returned token as `$TOKEN` in the following requests.
@@ -108,7 +108,7 @@ curl.exe -sS -X POST "$BASE/api/tasks" -H "Authorization: Bearer $TOKEN" -H "con
 
 ```text
 HTTP 201
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}
 ```
 
 ### List tasks with pagination and a filter
@@ -119,7 +119,7 @@ curl.exe -sS -X GET "$BASE/api/tasks?page=1&limit=2&status=in-progress" -H "Auth
 
 ```text
 HTTP 200
-{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}],"page":1,"limit":2,"total":1}
+{"items":[{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}],"page":1,"limit":2,"total":1}
 ```
 
 ### Read one task
@@ -130,7 +130,7 @@ curl.exe -sS -X GET "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN"
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959073}
+{"id":2,"userId":1,"title":"Read SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"in-progress","priority":"high","createdAt":1795959756}
 ```
 
 ### Update a task
@@ -141,7 +141,7 @@ curl.exe -sS -X PUT "$BASE/api/tasks/2" -H "Authorization: Bearer $TOKEN" -H "co
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959073}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959756}
 ```
 
 ### Task summary
@@ -185,7 +185,7 @@ curl.exe -sS -X POST "$BASE/api/tasks/2/restore" -H "Authorization: Bearer $TOKE
 
 ```text
 HTTP 200
-{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959073}
+{"id":2,"userId":1,"title":"Finish SQLite notes","courseCode":"SEN0415","dueDate":"2030-12-01","deletedAt":null,"status":"done","priority":"high","createdAt":1795959756}
 ```
 
 ## My own log (R8)
@@ -471,6 +471,58 @@ task 404. These checks use a temporary database; they do not automate the screen
 output: [evidence/bonus8-docs.txt](evidence/bonus8-docs.txt). Generated document:
 [evidence/bonus8-openapi.json](evidence/bonus8-openapi.json).
 
+## Bonus 9: Roles (RBAC)
+
+`0004_add_user_role.sql` adds `users.role`, defaulting to `user`. Login reads the stored
+role and signs it into the JWT. Authentication validates the role claim and stores it
+alongside `userId`. `requireRole("admin")` protects GET `/api/admin/users`.
+
+Register the intended admin account first, then promote it with an operator command:
+
+```powershell
+$env:ADMIN_EMAIL = "demo1@example.com"
+deno task admin:promote
+Remove-Item Env:ADMIN_EMAIL
+```
+
+The command uses the app's `DATABASE_URL` and requires an existing email. It preserves the
+password, tasks and other users; running it twice is safe. The example email must already
+exist (for example, after `deno task seed`). Registration always creates normal users,
+even if the request includes `role: "admin"`.
+
+Log in again after promotion and paste the new JWT into Swagger UI's **Authorize**. Tokens
+issued before roles were added are rejected. Roles in already-issued tokens remain valid
+until their one-hour expiry, so a role change requires a new login to appear in a token.
+
+401 means authentication is missing or invalid. 403 means the JWT is valid but its role is
+not allowed. Admins can list user ids, emails, roles and creation times; password hashes
+are excluded. Task ownership rules still apply to admins.
+
+Actual curl responses from a temporary database:
+
+```powershell
+curl.exe -sS "$BASE/api/admin/users"
+# HTTP 401: {"error":"unauthorized","issues":[]}
+curl.exe -sS "$BASE/api/admin/users" -H "Authorization: Bearer $USER_TOKEN"
+# HTTP 403: {"error":"forbidden","issues":[]}
+curl.exe -sS "$BASE/api/admin/users" -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+```text
+HTTP 200
+{"items":[{"id":1,"email":"admin-proof@example.com","role":"admin","createdAt":1795959727},{"id":2,"email":"user-proof@example.com","role":"user","createdAt":1795959727}]}
+```
+
+```powershell
+deno test -A tests/rbac_test.ts
+deno task demo:rbac
+```
+
+Full output: [evidence/bonus9-rbac.txt](evidence/bonus9-rbac.txt). Tests cover
+401/403/200, registration privilege escalation, invalid or edited roles, safe repeated
+promotion, password exclusion and ownership. Local migration preserved all existing
+records (4 users, 2 sessions, 21 tasks) and assigned `user` to existing accounts.
+
 ## Verification
 
-70 tests passed. Type checking, lint and formatting checks also passed.
+77 tests passed. Type checking, lint and formatting checks also passed.

@@ -14,7 +14,9 @@
     "demo:api": "deno run -A scripts/capture-api.ts",
     "demo:indexes": "deno run -A scripts/compare-indexes.ts",
     "seed": "deno run -A scripts/seed.ts",
-    "demo:docs": "deno run -A scripts/capture-docs.ts"
+    "demo:docs": "deno run -A scripts/capture-docs.ts",
+    "admin:promote": "deno run -A scripts/promote-admin.ts",
+    "demo:rbac": "deno run -A scripts/capture-rbac.ts"
   },
   "imports": {
     "@hono/zod-openapi": "npm:@hono/zod-openapi@^1",

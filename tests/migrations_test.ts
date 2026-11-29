@@ -91,6 +91,7 @@ Deno.test("migrations preserve users, sessions and tasks from the previous schem
       id: 7,
       email: "legacy@example.com",
       passwordHash: "legacy-test-hash",
+      role: "user",
     });
 
     const sessions = await database.client.execute("SELECT * FROM sessions");
