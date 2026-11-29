@@ -1015,9 +1015,11 @@ Commit and push steps are performed by the repository owner.
 
 ## Bonus 19: Deploy
 
-Deployment preparation uses the instructor-accepted Docker alternative on Render. Status:
-local configuration and deployment files are prepared; the public service and remote
-database have not been created or verified yet. No live URL is claimed.
+The API is deployed using the instructor-accepted Docker alternative on Render, with Turso
+configured for the remote database. Public URL:
+[assignment5-tasks-api.onrender.com](https://assignment5-tasks-api.onrender.com/). Live
+curl checks verified health, database readiness, registration, login and authenticated
+task access. No restart or redeploy persistence test was performed on the hosted service.
 
 `render.yaml` defines a Free Docker web service on `main`, with `/readyz` as its health
 check and automatic deploys after CI passes. It sets port 8000, generates the production
@@ -1031,7 +1033,7 @@ The same Docker image is used locally and on Render. Its network permission now 
 outbound connections to the remote database as well as incoming API requests. The original
 Bonus 17 image measurements above record the earlier local-only image.
 
-Setup steps after the repository owner commits and pushes these changes:
+Deployment setup:
 
 1. Sign in to Turso, choose the Free plan and create a libSQL database for this project.
    Copy its `libsql://` URL and generate a database auth token.
@@ -1043,17 +1045,32 @@ Setup steps after the repository owner commits and pushes these changes:
 5. Run the following command with that URL:
 
    ```powershell
-   deno task demo:deploy https://YOUR-APP.onrender.com
+   deno task demo:deploy https://assignment5-tasks-api.onrender.com
    ```
 
 The demo uses real curl to check `/health` and `/readyz`, register a new random demo
 account (201), reject the duplicate (409), log in (200) and read its tasks with the JWT
 (200). It creates one demo account per run. Its generated password and JWT are not
-printed. Only a successful run writes `evidence/bonus19-deploy.txt`. Add the real public
-URL and copied output here after deployment; example URLs are not evidence.
+printed. Only a successful run writes
+[evidence/bonus19-deploy.txt](evidence/bonus19-deploy.txt).
+
+Actual live results:
+
+| Request                          | HTTP | Observed result                                    |
+| -------------------------------- | ---- | -------------------------------------------------- |
+| GET `/health`                    | 200  | `{"ok":true}`                                      |
+| GET `/readyz`                    | 200  | `{"ready":true}`                                   |
+| POST `/auth/register`            | 201  | Created demo user with ID 1.                       |
+| Repeat POST `/auth/register`     | 409  | `{"error":"email already registered","issues":[]}` |
+| POST `/auth/login`               | 200  | Returned a JWT, omitted from evidence.             |
+| GET `/api/tasks` with Bearer JWT | 200  | One welcome task; `total: 1`.                      |
+
+The generated demo email was `deploy-00fec16a-3d92-4136-bf25-bb68ed696d2f@example.com`.
+The full evidence records the returned user and task JSON; it does not contain the
+generated password or JWT.
 
 Render's Free service loses local files on restart, redeploy or idle shutdown. User and
-task rows will live in Turso, but uploaded image bytes in `/data/uploads` will not be
+task rows are stored in Turso, but uploaded image bytes in `/data/uploads` will not be
 persistent on this Free deployment. The database's attachment names can remain after the
 files are lost, and those downloads then return 404. Deno KV is only a cache and can
 safely start empty. Cron cleanup runs only while the API process is active; the Free

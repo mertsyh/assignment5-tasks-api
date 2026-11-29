@@ -1,0 +1,27 @@
+Bonus 19: live public API verification (actual curl)
+Public URL: https://assignment5-tasks-api.onrender.com
+Generated account password and JWT are omitted from this record.
+
+curl GET https://assignment5-tasks-api.onrender.com/health
+HTTP 200
+{"ok":true}
+
+curl GET https://assignment5-tasks-api.onrender.com/readyz
+HTTP 200
+{"ready":true}
+
+curl POST https://assignment5-tasks-api.onrender.com/auth/register
+HTTP 201
+{"id":1,"email":"deploy-00fec16a-3d92-4136-bf25-bb68ed696d2f@example.com"}
+
+curl POST https://assignment5-tasks-api.onrender.com/auth/register
+HTTP 409
+{"error":"email already registered","issues":[]}
+
+curl POST https://assignment5-tasks-api.onrender.com/auth/login
+HTTP 200
+{"token":"[omitted]"}
+
+curl GET https://assignment5-tasks-api.onrender.com/api/tasks (Bearer token omitted)
+HTTP 200
+{"items":[{"id":1,"userId":1,"title":"Welcome! Add your first study task","courseCode":null,"dueDate":null,"deletedAt":null,"attachment":null,"completedAt":null,"status":"todo","priority":"medium","createdAt":1795975878}],"page":1,"limit":20,"total":1}
